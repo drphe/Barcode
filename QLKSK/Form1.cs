@@ -25,6 +25,7 @@ namespace QLKhamsuckhoe
 
         private CheckBox chkAutoId;
         private TextBox txtAutoStartId;
+        private DateTimePicker dtNgayLam;
 
         private DateTimePicker dtTuNgay;
         private DateTimePicker dtDenNgay;
@@ -261,6 +262,7 @@ namespace QLKhamsuckhoe
             };
             cboGioiTinh.Items.AddRange(new object[] { "Nam", "Nữ" });
             cboGioiTinh.SelectedIndex = 0;
+            if (dtNgayLam != null) dtNgayLam.Value = DateTime.Now.Date;
             AttachEnterNext(cboGioiTinh, () => txtCccd.Focus());
             grp.Controls.Add(cboGioiTinh);
 
@@ -345,7 +347,17 @@ namespace QLKhamsuckhoe
             };
             grp.Controls.Add(txtAutoStartId);
 
-
+            grp.Controls.Add(MakeLabel("Ngày làm:", 462, y4));
+            dtNgayLam = new DateTimePicker
+            {
+                Location = new Point(555, y4),
+                Width = 155,
+                Format = DateTimePickerFormat.Short,
+                Value = DateTime.Now.Date,
+                Font = new Font("Times New Roman", 13f, FontStyle.Regular)
+            };
+            AttachEnterNext(dtNgayLam, () => btnThem.Focus());
+            grp.Controls.Add(dtNgayLam);
         }
 
         private void BuildSearchGroup(GroupBox grp)
@@ -510,7 +522,7 @@ namespace QLKhamsuckhoe
                 return;
             }
 
-            string todayIso = DateTime.Now.ToString("yyyy-MM-dd");
+            string todayIso = dtNgayLam.Value.ToString("yyyy-MM-dd");
             if (editingId == null && DatabaseHelper.ExistsBarcodeOnDate(stt, todayIso))
             {
                 if (chkAutoId.Checked)
@@ -545,7 +557,7 @@ namespace QLKhamsuckhoe
                 IdCard = cccd,
                 Address = txtDiaChi.Text.Trim(),
                 UnitName = txtDonVi.Text.Trim(),
-                WorkDate = DateTime.Now.ToString("yyyy-MM-dd"),
+                WorkDate = todayIso,
                 Note = ""
             };
 
@@ -615,6 +627,13 @@ namespace QLKhamsuckhoe
             txtCccd.Text = r.Cells["id_card"].Value?.ToString() ?? "";
             txtDiaChi.Text = r.Cells["address"].Value?.ToString() ?? "";
             txtDonVi.Text = r.Cells["unit_name"].Value?.ToString() ?? "";
+            string wdateStr = r.Cells["work_date"].Value?.ToString() ?? "";
+            DateTime wd;
+            if (DateTime.TryParseExact(wdateStr.Trim(), new[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd" },
+                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out wd))
+                dtNgayLam.Value = wd;
+            else
+                dtNgayLam.Value = DateTime.Now.Date;
 
             btnThem.Text = "Lưu sửa";
             txtTen.Focus();
