@@ -48,7 +48,7 @@ namespace QLKhamsuckhoe
         private FlowLayoutPanel pdfViewerPanel;
 
         private double previewZoom = 0.80;
-        private float baseFontPt = 11.0f;
+        private float baseFontPt = 9.5f;
         private bool? manualLandscape = null;
 
         private PrintDocument printDoc;
@@ -133,10 +133,10 @@ namespace QLKhamsuckhoe
             topPanel.Controls.Add(lblSoLuong);
 
             var btnFontMinus = new Button { Text = "A-", Location = new Point(580, 9), Size = new Size(38, 30), UseVisualStyleBackColor = true };
-            btnFontMinus.Click += (s, e) => { baseFontPt = Math.Max(8.5f, baseFontPt - 0.5f); lblFontSize.Text = baseFontPt.ToString("0.#") + "pt"; RefreshPreview(); };
-            lblFontSize = new Label { Text = "11pt", Location = new Point(622, 14), Size = new Size(42, 22), TextAlign = ContentAlignment.MiddleCenter };
+            btnFontMinus.Click += (s, e) => { baseFontPt = Math.Max(7.0f, baseFontPt - 0.5f); lblFontSize.Text = baseFontPt.ToString("0.#") + "pt"; RefreshPreview(); };
+            lblFontSize = new Label { Text = "9.5pt", Location = new Point(622, 14), Size = new Size(42, 22), TextAlign = ContentAlignment.MiddleCenter };
             var btnFontPlus = new Button { Text = "A+", Location = new Point(666, 9), Size = new Size(38, 30), UseVisualStyleBackColor = true };
-            btnFontPlus.Click += (s, e) => { baseFontPt = Math.Min(15.0f, baseFontPt + 0.5f); lblFontSize.Text = baseFontPt.ToString("0.#") + "pt"; RefreshPreview(); };
+            btnFontPlus.Click += (s, e) => { baseFontPt = Math.Min(13.5f, baseFontPt + 0.5f); lblFontSize.Text = baseFontPt.ToString("0.#") + "pt"; RefreshPreview(); };
             topPanel.Controls.Add(btnFontMinus);
             topPanel.Controls.Add(lblFontSize);
             topPanel.Controls.Add(btnFontPlus);
@@ -551,36 +551,37 @@ namespace QLKhamsuckhoe
         {
             var cols = BuildColumns();
 
-            using (var titleFont = new Font("Times New Roman", baseFontPt + 5.5f, FontStyle.Bold))
-            using (var subFont = new Font("Times New Roman", baseFontPt - 0.5f, FontStyle.Italic))
-            using (var headerFont = new Font("Times New Roman", baseFontPt - 0.5f, FontStyle.Bold))
-            using (var cellFont = new Font("Times New Roman", baseFontPt - 0.5f, FontStyle.Regular))
-            using (var boldCellFont = new Font("Times New Roman", baseFontPt - 0.5f, FontStyle.Bold))
-            using (var monoFont = new Font("Consolas", Math.Max(8f, baseFontPt - 1.5f), FontStyle.Regular))
+            using (var titleFont = new Font("Times New Roman", baseFontPt + 4.5f, FontStyle.Bold))
+            using (var subFont = new Font("Times New Roman", baseFontPt, FontStyle.Italic))
+            using (var headerFont = new Font("Times New Roman", Math.Max(7.0f, baseFontPt - 0.5f), FontStyle.Bold))
+            using (var cellFont = new Font("Times New Roman", Math.Max(7.0f, baseFontPt - 0.5f), FontStyle.Regular))
+            using (var boldCellFont = new Font("Times New Roman", Math.Max(7.0f, baseFontPt - 0.5f), FontStyle.Bold))
+            using (var monoFont = new Font("Consolas", Math.Max(6.5f, baseFontPt - 1.5f), FontStyle.Regular))
             using (var headerFill = new SolidBrush(Color.FromArgb(243, 244, 246)))
             using (var sttBrush = new SolidBrush(Color.FromArgb(68, 68, 68)))
             using (var borderPen = new Pen(Color.Black, 1.0f))
-            using (var centerSf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-            using (var leftSf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
+            using (var headerSf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
+            using (var centerSf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            using (var leftSf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
             {
                 float y = margin.Top;
                 string title = "DANH SÁCH KSK " + (txtDonVi.Text ?? "").Trim().ToUpper();
-                g.DrawString(title, titleFont, Brushes.Black, new RectangleF(margin.Left, y, margin.Width, 28), centerSf);
-                y += 28;
+                g.DrawString(title, titleFont, Brushes.Black, new RectangleF(margin.Left, y, margin.Width, 26), centerSf);
+                y += 26;
 
                 string sub = string.Format("Ngày: {0}   |   Tổng số: {1} người", txtNgay.Text.Trim(), rows.Count);
-                g.DrawString(sub, subFont, Brushes.Black, new RectangleF(margin.Left, y, margin.Width, 22), centerSf);
-                y += 28;
+                g.DrawString(sub, subFont, Brushes.Black, new RectangleF(margin.Left, y, margin.Width, 20), centerSf);
+                y += 24;
 
                 var weights = new List<float>();
                 foreach (string c in cols)
                 {
                     if (c == "STT") weights.Add(0.55f);
-                    else if (c == "ID") weights.Add(0.95f);
-                    else if (c == "Họ và tên") weights.Add(2.95f);
-                    else if (c == "Ngày sinh" || c == "Năm sinh") weights.Add(1.20f);
+                    else if (c == "ID") weights.Add(1.00f);
+                    else if (c == "Họ và tên") weights.Add(2.85f);
+                    else if (c == "Ngày sinh" || c == "Năm sinh") weights.Add(1.25f);
                     else if (c == "Giới") weights.Add(0.65f);
-                    else if (c == "CCCD") weights.Add(1.55f);
+                    else if (c == "CCCD") weights.Add(1.65f);
                     else if (c == "Ghi chú") weights.Add(1.30f);
                     else weights.Add(0.95f);
                 }
@@ -590,17 +591,21 @@ namespace QLKhamsuckhoe
                 for (int i = 0; i < cols.Count; i++)
                     colWidths[i] = margin.Width * (weights[i] / totalW);
 
-                float rowH = Math.Max(24f, baseFontPt * 2.25f);
+                float rowH = Math.Max(21f, baseFontPt * 2.2f);
+                float headerH = Math.Max(26f, rowH + 6f);
                 float x = margin.Left;
                 for (int i = 0; i < cols.Count; i++)
                 {
-                    var rect = new RectangleF(x, y, colWidths[i], rowH + 4f);
+                    var rect = new RectangleF(x, y, colWidths[i], headerH);
                     g.FillRectangle(headerFill, rect);
                     g.DrawRectangle(borderPen, rect.X, rect.Y, rect.Width, rect.Height);
-                    g.DrawString(cols[i], headerFont, Brushes.Black, rect, centerSf);
+                    var hRect = new RectangleF(rect.X + 2, rect.Y + 2, Math.Max(1, rect.Width - 4), Math.Max(1, rect.Height - 4));
+                    g.SetClip(rect);
+                    g.DrawString(cols[i], headerFont, Brushes.Black, hRect, headerSf);
+                    g.ResetClip();
                     x += colWidths[i];
                 }
-                y += rowH + 4f;
+                y += headerH;
 
                 while (currentRowIdx < rows.Count)
                 {
@@ -618,7 +623,7 @@ namespace QLKhamsuckhoe
                         Font f = cellFont;
                         Brush b = Brushes.Black;
                         StringFormat sf = centerSf;
-                        RectangleF textRect = rect;
+                        var textRect = new RectangleF(rect.X + 3, rect.Y + 1, Math.Max(1, rect.Width - 6), Math.Max(1, rect.Height - 2));
 
                         string colName = cols[i];
                         if (colName == "STT") { val = (currentRowIdx + 1).ToString(); b = sttBrush; }
@@ -628,7 +633,6 @@ namespace QLKhamsuckhoe
                             val = string.IsNullOrEmpty(item.HoTen) ? "—" : item.HoTen.ToUpper();
                             f = boldCellFont;
                             sf = leftSf;
-                            textRect = new RectangleF(rect.X + 5, rect.Y, rect.Width - 8, rect.Height);
                         }
                         else if (colName == "Ngày sinh" || colName == "Năm sinh") { val = FormatDobForPrint(item.NamSinh); }
                         else if (colName == "Giới") { val = string.IsNullOrEmpty(item.GioiTinh) ? "—" : item.GioiTinh; }
@@ -637,10 +641,11 @@ namespace QLKhamsuckhoe
                         {
                             val = item.GhiChu;
                             sf = leftSf;
-                            textRect = new RectangleF(rect.X + 5, rect.Y, rect.Width - 8, rect.Height);
                         }
 
+                        g.SetClip(rect);
                         g.DrawString(val, f, b, textRect, sf);
+                        g.ResetClip();
                         x += colWidths[i];
                     }
                     y += rowH;
