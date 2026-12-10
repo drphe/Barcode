@@ -266,6 +266,30 @@ namespace QLKhamsuckhoe
             return dt;
         }
 
+        public static void UpsertUnitsBatch(List<KeyValuePair<string, string>> items)
+        {
+            if (items == null || items.Count == 0) return;
+            using (var conn = OpenConn())
+            using (var tx = conn.BeginTransaction())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = @"
+                    INSERT INTO units (code, name, last_serial)
+                    VALUES (@code, @name, 0)
+                    ON CONFLICT(code) DO UPDATE SET name = excluded.name";
+                var pCode = cmd.Parameters.Add("@code", DbType.String);
+                var pName = cmd.Parameters.Add("@name", DbType.String);
+                foreach (var kv in items)
+                {
+                    pCode.Value = kv.Key.Trim();
+                    pName.Value = kv.Value.Trim();
+                    cmd.ExecuteNonQuery();
+                }
+                tx.Commit();
+            }
+        }
+
         public static void InsertUnit(string code, string name)
         {
             using (var conn = OpenConn())

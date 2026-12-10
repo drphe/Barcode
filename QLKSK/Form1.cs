@@ -378,11 +378,18 @@ namespace QLKhamsuckhoe
 
         private void ChkAutoId_CheckedChanged(object sender, EventArgs e)
         {
-            if (chkAutoId.Checked)
+            bool auto = chkAutoId.Checked;
+            txtStt.ReadOnly = auto;
+            txtStt.BackColor = auto ? SystemColors.Control : SystemColors.Window;
+            if (auto)
             {
                 txtStt.Text = txtAutoStartId.Text.Trim();
                 AutoFillUnitFromId(txtStt.Text);
                 txtTen.Focus();
+            }
+            else
+            {
+                txtStt.Focus();
             }
         }
 
@@ -415,7 +422,7 @@ namespace QLKhamsuckhoe
             if (parts.Length < 6) return;
 
             string cccd = parts[0].Trim();
-            string hoTen = parts[2].Trim();
+            string hoTen = parts[2].Trim().ToUpper();
             string dobRaw = parts[3].Trim();
             string gioi = parts[4].Trim();
             string diaChi = parts[5].Trim();
@@ -428,18 +435,28 @@ namespace QLKhamsuckhoe
             txtNamSinh.Text = dobFmt;
             txtCccd.Text = cccd;
             txtDiaChi.Text = diaChi;
-            cboGioiTinh.SelectedItem = gioi.ToLower().Contains("nữ") ? "Nữ" : "Nam";
+            cboGioiTinh.SelectedItem = (gioi.ToLower().Contains("nữ") || gioi == "2") ? "Nữ" : "Nam";
 
             if (chkAutoId.Checked)
             {
                 if (string.IsNullOrWhiteSpace(txtStt.Text))
                     txtStt.Text = txtAutoStartId.Text.Trim();
-
+                AutoFillUnitFromId(txtStt.Text);
                 SaveCurrentPatientAndPrintIfAuto();
             }
             else
             {
-                txtDonVi.Focus();
+                if (!string.IsNullOrWhiteSpace(txtStt.Text))
+                {
+                    AutoFillUnitFromId(txtStt.Text);
+                    SaveCurrentPatientAndPrintIfAuto();
+                }
+                else
+                {
+                    MessageBox.Show("Vui lòng quét hoặc nhập Mã ID vào ô STT trước khi quét QR CCCD.",
+                        "Thiếu Mã ID", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtStt.Focus();
+                }
             }
         }
 
@@ -598,7 +615,8 @@ namespace QLKhamsuckhoe
         {
             editingId = null;
             btnThem.Text = "Thêm";
-            txtStt.Text = chkAutoId != null && chkAutoId.Checked ? txtAutoStartId.Text.Trim() : "";
+            bool auto = chkAutoId != null && chkAutoId.Checked;
+            txtStt.Text = auto ? txtAutoStartId.Text.Trim() : "";
             txtTen.Text = "";
             txtNamSinh.Text = "";
             txtCccd.Text = "";
@@ -606,7 +624,15 @@ namespace QLKhamsuckhoe
             cboGioiTinh.SelectedIndex = 0;
             btnSua.Enabled = false;
             btnXoa.Enabled = false;
-            txtTen.Focus();
+            if (auto)
+            {
+                AutoFillUnitFromId(txtStt.Text);
+                txtTen.Focus();
+            }
+            else
+            {
+                txtStt.Focus();
+            }
         }
 
         private void MLoadExcel_Click(object sender, EventArgs e)

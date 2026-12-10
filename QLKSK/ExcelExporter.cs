@@ -171,6 +171,84 @@ namespace QLKhamsuckhoe
             }
         }
 
+        public static void ExportUnitsSheet(string filePath, DataGridView dgv)
+        {
+            var headers = new[] { "Mã đơn vị", "Tên đơn vị", "STT gần nhất", "Lần in gần nhất" };
+            var rows = new List<string[]>();
+            foreach (DataGridViewRow r in dgv.Rows)
+            {
+                if (r.IsNewRow) continue;
+                rows.Add(new[]
+                {
+                    SafeCell(dgv, r, "code"),
+                    SafeCell(dgv, r, "name"),
+                    SafeCell(dgv, r, "last_serial"),
+                    SafeCell(dgv, r, "last_printed_at")
+                });
+            }
+
+            var sheetXml = new StringBuilder();
+            sheetXml.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
+            sheetXml.Append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">");
+            sheetXml.Append("<cols>");
+            double[] widths = { 14, 38, 16, 22 };
+            for (int c = 0; c < widths.Length; c++)
+                sheetXml.AppendFormat("<col min=\"{0}\" max=\"{0}\" width=\"{1}\" customWidth=\"1\"/>", c + 1, widths[c]);
+            sheetXml.Append("</cols><sheetData><row r=\"1\">");
+            for (int c = 0; c < headers.Length; c++)
+                sheetXml.AppendFormat("<c r=\"{0}\" t=\"inlineStr\" s=\"1\"><is><t>{1}</t></is></c>", CellRef(c + 1, 1), EscXml(headers[c]));
+            sheetXml.Append("</row>");
+            for (int i = 0; i < rows.Count; i++)
+            {
+                int rowNum = i + 2;
+                sheetXml.AppendFormat("<row r=\"{0}\">", rowNum);
+                for (int c = 0; c < rows[i].Length; c++)
+                    sheetXml.AppendFormat("<c r=\"{0}\" t=\"inlineStr\" s=\"2\"><is><t>{1}</t></is></c>", CellRef(c + 1, rowNum), EscXml(rows[i][c]));
+                sheetXml.Append("</row>");
+            }
+            sheetXml.Append("</sheetData></worksheet>");
+
+            using (var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var zip = new ZipArchive(fs, ZipArchiveMode.Create))
+            {
+                WriteEntry(zip, "[Content_Types].xml",
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+                    "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" +
+                    "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
+                    "<Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
+                    "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>" +
+                    "<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>" +
+                    "<Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>" +
+                    "</Types>");
+                WriteEntry(zip, "_rels/.rels",
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+                    "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+                    "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/>" +
+                    "</Relationships>");
+                WriteEntry(zip, "xl/workbook.xml",
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+                    "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">" +
+                    "<sheets><sheet name=\"MA_DON_VI\" sheetId=\"1\" r:id=\"rId1\"/></sheets>" +
+                    "</workbook>");
+                WriteEntry(zip, "xl/_rels/workbook.xml.rels",
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+                    "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+                    "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>" +
+                    "<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>" +
+                    "</Relationships>");
+                WriteEntry(zip, "xl/styles.xml",
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+                    "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">" +
+                    "<fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Times New Roman\"/></font><font><b/><sz val=\"11\"/><name val=\"Times New Roman\"/></font></fonts>" +
+                    "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>" +
+                    "<borders count=\"2\"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style=\"thin\"/><right style=\"thin\"/><top style=\"thin\"/><bottom style=\"thin\"/><diagonal/></border></borders>" +
+                    "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>" +
+                    "<cellXfs count=\"3\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\"/><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"1\" xfId=\"0\" applyFont=\"1\" applyBorder=\"1\"/></cellXfs>" +
+                    "</styleSheet>");
+                WriteEntry(zip, "xl/worksheets/sheet1.xml", sheetXml.ToString());
+            }
+        }
+
         private static void WriteEntry(ZipArchive zip, string path, string content)
         {
             var entry = zip.CreateEntry(path, CompressionLevel.Optimal);

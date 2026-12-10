@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
+using System.IO;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
+using ExcelDataReader;
 
 namespace QLKhamsuckhoe
 {
@@ -27,7 +30,7 @@ namespace QLKhamsuckhoe
         private void BuildUI()
         {
             this.Text = "Quản lý Mã đơn vị";
-            this.Size = new Size(760, 520);
+            this.Size = new Size(800, 540);
             this.StartPosition = FormStartPosition.CenterParent;
             this.BackColor = SystemColors.Control;
             this.Font = new Font("Times New Roman", 12f, FontStyle.Regular);
@@ -35,7 +38,7 @@ namespace QLKhamsuckhoe
             var top = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 148,
+                Height = 152,
                 Padding = new Padding(10),
                 BorderStyle = BorderStyle.FixedSingle
             };
@@ -54,40 +57,48 @@ namespace QLKhamsuckhoe
             txtName = new TextBox
             {
                 Location = new Point(355, 12),
-                Width = 370,
+                Width = 410,
                 Font = new Font("Times New Roman", 13f, FontStyle.Regular)
             };
             top.Controls.Add(txtName);
 
             var btnFont = new Font("Times New Roman", 11.5f, FontStyle.Bold);
-            btnThem = new Button { Text = "Thêm", Location = new Point(12, 54), Size = new Size(95, 34), Font = btnFont, UseVisualStyleBackColor = true };
+            btnThem = new Button { Text = "Thêm", Location = new Point(12, 54), Size = new Size(90, 34), Font = btnFont, UseVisualStyleBackColor = true };
             btnThem.Click += BtnThem_Click;
 
-            btnSua = new Button { Text = "Sửa", Location = new Point(116, 54), Size = new Size(95, 34), Font = btnFont, Enabled = false, UseVisualStyleBackColor = true };
+            btnSua = new Button { Text = "Sửa", Location = new Point(110, 54), Size = new Size(90, 34), Font = btnFont, Enabled = false, UseVisualStyleBackColor = true };
             btnSua.Click += BtnSua_Click;
 
-            btnXoa = new Button { Text = "Xóa", Location = new Point(220, 54), Size = new Size(95, 34), Font = btnFont, Enabled = false, UseVisualStyleBackColor = true };
+            btnXoa = new Button { Text = "Xóa", Location = new Point(208, 54), Size = new Size(90, 34), Font = btnFont, Enabled = false, UseVisualStyleBackColor = true };
             btnXoa.Click += BtnXoa_Click;
 
-            btnLamMoi = new Button { Text = "Làm mới", Location = new Point(324, 54), Size = new Size(105, 34), Font = btnFont, UseVisualStyleBackColor = true };
+            btnLamMoi = new Button { Text = "Làm mới", Location = new Point(306, 54), Size = new Size(100, 34), Font = btnFont, UseVisualStyleBackColor = true };
             btnLamMoi.Click += (s, e) => ClearInputs();
+
+            var btnNhapExcel = new Button { Text = "Nhập Excel", Location = new Point(515, 54), Size = new Size(120, 34), Font = btnFont, UseVisualStyleBackColor = true };
+            btnNhapExcel.Click += BtnNhapExcel_Click;
+
+            var btnXuatExcel = new Button { Text = "Xuất Excel", Location = new Point(645, 54), Size = new Size(120, 34), Font = btnFont, UseVisualStyleBackColor = true };
+            btnXuatExcel.Click += BtnXuatExcel_Click;
 
             top.Controls.Add(btnThem);
             top.Controls.Add(btnSua);
             top.Controls.Add(btnXoa);
             top.Controls.Add(btnLamMoi);
+            top.Controls.Add(btnNhapExcel);
+            top.Controls.Add(btnXuatExcel);
 
             top.Controls.Add(new Label { Text = "Tìm kiếm:", Location = new Point(12, 106), AutoSize = true });
             txtSearch = new TextBox
             {
                 Location = new Point(98, 102),
-                Width = 330,
+                Width = 340,
                 Font = new Font("Times New Roman", 12.5f, FontStyle.Regular)
             };
             txtSearch.TextChanged += (s, e) => LoadUnits();
             top.Controls.Add(txtSearch);
 
-            var btnTim = new Button { Text = "Tìm", Location = new Point(438, 100), Size = new Size(80, 32), Font = btnFont, UseVisualStyleBackColor = true };
+            var btnTim = new Button { Text = "Tìm", Location = new Point(448, 100), Size = new Size(80, 32), Font = btnFont, UseVisualStyleBackColor = true };
             btnTim.Click += (s, e) => LoadUnits();
             top.Controls.Add(btnTim);
 
@@ -186,6 +197,95 @@ namespace QLKhamsuckhoe
                 DatabaseHelper.DeleteUnit(editingSid.Value);
                 ClearInputs();
                 LoadUnits();
+            }
+        }
+
+        private void BtnNhapExcel_Click(object sender, EventArgs e)
+        {
+            using (var ofd = new OpenFileDialog { Filter = "Excel Files|*.xlsx;*.xls;*.csv", Title = "Chọn file Excel danh sách mã đơn vị" })
+            {
+                if (ofd.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    var items = new List<KeyValuePair<string, string>>();
+                    using (var stream = File.Open(ofd.FileName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                    {
+                        IExcelDataReader reader = string.Equals(Path.GetExtension(ofd.FileName), ".csv", StringComparison.OrdinalIgnoreCase)
+                            ? ExcelReaderFactory.CreateCsvReader(stream)
+                            : ExcelReaderFactory.CreateReader(stream);
+                        using (reader)
+                        {
+                            var ds = reader.AsDataSet(new ExcelDataSetConfiguration
+                            {
+                                ConfigureDataTable = _ => new ExcelDataTableConfiguration { UseHeaderRow = true }
+                            });
+                            if (ds.Tables.Count == 0) throw new Exception("File không có dữ liệu.");
+                            DataTable tbl = ds.Tables[0];
+
+                            int colCode = -1, colName = -1;
+                            for (int i = 0; i < tbl.Columns.Count; i++)
+                            {
+                                string h = (tbl.Columns[i].ColumnName ?? "").Trim().ToLower();
+                                if (colCode < 0 && (h.Contains("mã") || h.Contains("code"))) colCode = i;
+                                else if (colName < 0 && (h.Contains("tên") || h.Contains("đơn vị") || h.Contains("name"))) colName = i;
+                            }
+                            if (colCode < 0) colCode = 0;
+                            if (colName < 0) colName = tbl.Columns.Count > 1 ? 1 : 0;
+
+                            foreach (DataRow r in tbl.Rows)
+                            {
+                                string rawCode = (r[colCode] == null ? "" : r[colCode].ToString()).Trim();
+                                string rawName = (r[colName] == null ? "" : r[colName].ToString()).Trim();
+                                if (string.IsNullOrEmpty(rawCode) || string.IsNullOrEmpty(rawName)) continue;
+
+                                long num;
+                                if (long.TryParse(rawCode, out num))
+                                    rawCode = num.ToString().PadLeft(3, '0');
+                                if (rawCode.Length > 3) rawCode = rawCode.Substring(0, 3);
+                                if (!Regex.IsMatch(rawCode, @"^\d{3}$")) continue;
+
+                                items.Add(new KeyValuePair<string, string>(rawCode, rawName));
+                            }
+                        }
+                    }
+
+                    DatabaseHelper.UpsertUnitsBatch(items);
+                    LoadUnits();
+                    MessageBox.Show(string.Format("Đã nhập {0} mã đơn vị vào cơ sở dữ liệu.", items.Count),
+                        "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Lỗi nhập Excel mã đơn vị: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        private void BtnXuatExcel_Click(object sender, EventArgs e)
+        {
+            if (dgvUnits.Rows.Count == 0)
+            {
+                MessageBox.Show("Không có mã đơn vị nào để xuất.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            using (var sfd = new SaveFileDialog
+            {
+                Filter = "Excel Workbook (*.xlsx)|*.xlsx",
+                FileName = "DanhSach_MaDonVi_" + DateTime.Now.ToString("yyyyMMdd") + ".xlsx"
+            })
+            {
+                if (sfd.ShowDialog(this) == DialogResult.OK)
+                {
+                    try
+                    {
+                        ExcelExporter.ExportUnitsSheet(sfd.FileName, dgvUnits);
+                        MessageBox.Show("Đã xuất file Excel: " + sfd.FileName, "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("Lỗi xuất Excel: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                }
             }
         }
 
