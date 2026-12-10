@@ -74,9 +74,7 @@ namespace QLKhamsuckhoe
             mFile.DropDownItems.Add(mExit);
 
             var mBarcode = new ToolStripMenuItem("BarCode");
-            var mInBarcode = new ToolStripMenuItem("In Barcode");
-            mInBarcode.Click += OpenBarcodePopup;
-            mBarcode.DropDownItems.Add(mInBarcode);
+            mBarcode.Click += OpenBarcodePopup;
 
             var mMaDonVi = new ToolStripMenuItem("Mã đơn vị");
             mMaDonVi.Click += OpenMaDonViPopup;
@@ -87,19 +85,34 @@ namespace QLKhamsuckhoe
             this.MainMenuStrip = menu;
             this.Controls.Add(menu);
 
-            // 2. Banner tiêu đề kiểu bản gốc
+            // 2. Banner tiêu đề kèm Logo Viện Y Học Hải Quân
+            var pnlBanner = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 56,
+                BackColor = Color.FromArgb(192, 192, 255)
+            };
+            var picLogo = new PictureBox
+            {
+                Location = new Point(14, 4),
+                Size = new Size(48, 48),
+                SizeMode = PictureBoxSizeMode.Zoom,
+                Image = UIHelper.AppLogo
+            };
             var lblBanner = new Label
             {
                 Text = "TUBECODE - KHOA XÉT NGHIỆM",
-                Dock = DockStyle.Top,
-                Height = 46,
+                Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleCenter,
                 Font = new Font("Times New Roman", 24f, FontStyle.Bold),
                 ForeColor = Color.FromArgb(192, 64, 0),
-                BackColor = Color.FromArgb(192, 192, 255)
+                BackColor = Color.Transparent
             };
-            this.Controls.Add(lblBanner);
-            lblBanner.BringToFront();
+            pnlBanner.Controls.Add(lblBanner);
+            pnlBanner.Controls.Add(picLogo);
+            picLogo.BringToFront();
+            this.Controls.Add(pnlBanner);
+            pnlBanner.BringToFront();
 
             // 3. Khu vực trên (Thông tin bên trái + Tìm kiếm bên phải)
             var topContainer = new Panel
@@ -164,6 +177,7 @@ namespace QLKhamsuckhoe
 
             this.Controls.Add(grpList);
             grpList.BringToFront();
+            UIHelper.ApplyFormStyle(this);
         }
 
         private TextBox MakeInput(int x, int y, int w)
@@ -218,11 +232,17 @@ namespace QLKhamsuckhoe
             grp.Controls.Add(MakeLabel("Tên:", 242, y1));
             txtTen = MakeInput(288, y1, 330);
             txtTen.CharacterCasing = CharacterCasing.Upper;
+            txtTen.KeyPress += (s, e) =>
+            {
+                if (char.IsLower(e.KeyChar))
+                    e.KeyChar = char.ToUpper(e.KeyChar);
+            };
             txtTen.KeyDown += TxtTen_KeyDown;
             grp.Controls.Add(txtTen);
 
             grp.Controls.Add(MakeLabel("Năm sinh:", 632, y1));
             txtNamSinh = MakeInput(720, y1, 165);
+            AttachEnterNext(txtNamSinh, () => cboGioiTinh.Focus());
             grp.Controls.Add(txtNamSinh);
 
             // Hàng 2: Giới tính | Căn cước | Địa chỉ | Đơn vị
@@ -237,18 +257,22 @@ namespace QLKhamsuckhoe
             };
             cboGioiTinh.Items.AddRange(new object[] { "Nam", "Nữ" });
             cboGioiTinh.SelectedIndex = 0;
+            AttachEnterNext(cboGioiTinh, () => txtCccd.Focus());
             grp.Controls.Add(cboGioiTinh);
 
             grp.Controls.Add(MakeLabel("Căn cước:", 200, y2));
             txtCccd = MakeInput(288, y2, 160);
+            AttachEnterNext(txtCccd, () => txtDiaChi.Focus());
             grp.Controls.Add(txtCccd);
 
             grp.Controls.Add(MakeLabel("Địa chỉ:", 460, y2));
             txtDiaChi = MakeInput(532, y2, 170);
+            AttachEnterNext(txtDiaChi, () => txtDonVi.Focus());
             grp.Controls.Add(txtDiaChi);
 
             grp.Controls.Add(MakeLabel("Đơn vị:", 714, y2));
             txtDonVi = MakeInput(782, y2, 130);
+            AttachEnterNext(txtDonVi, () => btnThem.Focus());
             grp.Controls.Add(txtDonVi);
 
             // Hàng 3: Các nút chức năng (Thêm, Sửa, Xóa, Xuất Excel, In danh sách)
@@ -403,16 +427,30 @@ namespace QLKhamsuckhoe
                 txtDonVi.Text = unitName;
         }
 
+        private static void AttachEnterNext(Control ctrl, Action moveNext)
+        {
+            ctrl.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    moveNext();
+                }
+            };
+        }
+
         private void TxtTen_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode != Keys.Enter) return;
             e.SuppressKeyPress = true;
             string raw = txtTen.Text.Trim();
-            if (string.IsNullOrEmpty(raw)) return;
-
             if (raw.Contains("|"))
             {
                 ParseCccdAndFill(raw);
+            }
+            else
+            {
+                txtNamSinh.Focus();
             }
         }
 
@@ -478,10 +516,28 @@ namespace QLKhamsuckhoe
                 return;
             }
 
-            if (editingId == null && DatabaseHelper.ExistsSttOrCccd(stt, cccd))
+            string todayIso = DateTime.Now.ToString("yyyy-MM-dd");
+            if (editingId == null && DatabaseHelper.ExistsBarcodeOnDate(stt, todayIso))
             {
-                MessageBox.Show("Mã STT hoặc Số CCCD đã tồn tại trong cơ sở dữ liệu.", "Trùng dữ liệu",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (chkAutoId.Checked)
+                {
+                    string nextFree = DatabaseHelper.GetNextAvailableBarcodeOnDate(stt, todayIso);
+                    MessageBox.Show(
+                        string.Format("Mã barcode '{0}' đã bị trùng trong ngày hôm nay!\nHệ thống đã tự động tăng sang mã mới: {1}", stt, nextFree),
+                        "Trùng barcode", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txtAutoStartId.Text = nextFree;
+                    txtStt.Text = nextFree;
+                    AutoFillUnitFromId(nextFree);
+                    txtTen.Focus();
+                }
+                else
+                {
+                    MessageBox.Show(
+                        string.Format("Mã barcode '{0}' đã tồn tại trong ngày hôm nay! Không thể lưu trùng.", stt),
+                        "Trùng barcode", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    txtStt.SelectAll();
+                    txtStt.Focus();
+                }
                 return;
             }
 
@@ -530,7 +586,7 @@ namespace QLKhamsuckhoe
                         "Lỗi in", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
 
-                string nextId = IncrementIdString(stt);
+                string nextId = DatabaseHelper.GetNextAvailableBarcodeOnDate(IncrementIdString(stt), todayIso);
                 txtAutoStartId.Text = nextId;
                 ClearForm();
                 txtStt.Text = nextId;

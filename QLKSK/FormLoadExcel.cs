@@ -73,6 +73,7 @@ namespace QLKhamsuckhoe
 
             this.Controls.Add(dgvExcel);
             this.Controls.Add(top);
+            UIHelper.ApplyFormStyle(this);
         }
 
         private static string FormatExcelValue(object val)

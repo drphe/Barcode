@@ -195,6 +195,54 @@ namespace QLKhamsuckhoe
             }
         }
 
+        public static bool ExistsBarcodeOnDate(string stt, string workDateIso)
+        {
+            if (string.IsNullOrWhiteSpace(stt)) return false;
+            using (var conn = OpenConn())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "SELECT COUNT(1) FROM patients WHERE stt = @stt AND work_date = @wdate";
+                cmd.Parameters.AddWithValue("@stt", stt.Trim());
+                cmd.Parameters.AddWithValue("@wdate", workDateIso);
+                long cnt = (long)cmd.ExecuteScalar();
+                return cnt > 0;
+            }
+        }
+
+        public static string GetNextAvailableBarcodeOnDate(string startId, string workDateIso)
+        {
+            string candidate = (startId ?? "").Trim();
+            if (string.IsNullOrEmpty(candidate)) return candidate;
+
+            var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var conn = OpenConn())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "SELECT stt FROM patients WHERE work_date = @wdate";
+                cmd.Parameters.AddWithValue("@wdate", workDateIso);
+                using (var rd = cmd.ExecuteReader())
+                {
+                    while (rd.Read())
+                    {
+                        string v = rd.IsDBNull(0) ? "" : rd.GetString(0).Trim();
+                        if (!string.IsNullOrEmpty(v)) used.Add(v);
+                    }
+                }
+            }
+
+            int safety = 0;
+            while (used.Contains(candidate) && safety < 100000)
+            {
+                long num;
+                if (long.TryParse(candidate, out num))
+                    candidate = (num + 1).ToString().PadLeft(candidate.Length, '0');
+                else
+                    break;
+                safety++;
+            }
+            return candidate;
+        }
+
         public static bool ExistsSttOrCccd(string stt, string cccd)
         {
             using (var conn = OpenConn())

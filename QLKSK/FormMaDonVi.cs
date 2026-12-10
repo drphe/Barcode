@@ -124,6 +124,7 @@ namespace QLKhamsuckhoe
 
             this.Controls.Add(dgvUnits);
             this.Controls.Add(top);
+            UIHelper.ApplyFormStyle(this);
         }
 
         private void LoadUnits()

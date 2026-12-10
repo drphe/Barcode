@@ -5,6 +5,7 @@ DefaultDirName={autopf}\TubeCode
 DefaultGroupName=TubeCode
 OutputDir=..\dist
 OutputBaseFilename=TubeCode-Setup
+SetupIconFile=app.ico
 Compression=lzma2
 SolidCompression=yes
 
