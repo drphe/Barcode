@@ -127,32 +127,50 @@ namespace QLKhamsuckhoe
 
                     bool[] bars = EncodeCode128B(item.Code);
                     Graphics g = ev.Graphics;
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
+                    g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.None;
+
                     RectangleF bounds = new RectangleF(0, 0, ev.PageBounds.Width, ev.PageBounds.Height);
                     if (bounds.Width <= 0 || bounds.Height <= 0)
                         bounds = new RectangleF(0, 0, 197, 98);
 
-                    float marginX = bounds.Width * 0.06f;
-                    float barTop = string.IsNullOrWhiteSpace(item.Title) ? bounds.Height * 0.10f : bounds.Height * 0.22f;
+                    g.FillRectangle(Brushes.White, 0, 0, bounds.Width, bounds.Height);
+
+                    float barTop = string.IsNullOrWhiteSpace(item.Title) ? bounds.Height * 0.10f : bounds.Height * 0.23f;
                     float barHeight = bounds.Height * 0.48f;
-                    float usableW = bounds.Width - marginX * 2;
 
                     if (!string.IsNullOrWhiteSpace(item.Title))
                     {
-                        using (var nameFont = new Font("Arial", 7.5f, FontStyle.Regular))
+                        using (var nameFont = new Font("Arial", 7.5f, FontStyle.Bold))
                         using (var sf = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
                         {
                             g.DrawString(item.Title.Trim(), nameFont, Brushes.Black,
-                                new RectangleF(2, bounds.Height * 0.03f, bounds.Width - 4, bounds.Height * 0.19f), sf);
+                                new RectangleF(4, bounds.Height * 0.03f, bounds.Width - 8, bounds.Height * 0.19f), sf);
                         }
                     }
 
                     if (bars.Length > 0)
                     {
-                        float modW = usableW / bars.Length;
-                        for (int i = 0; i < bars.Length; i++)
+                        int quietModules = 10;
+                        float totalModules = bars.Length + quietModules * 2;
+                        float modW = (bounds.Width * 0.92f) / totalModules;
+                        float startX = (bounds.Width - totalModules * modW) / 2f + quietModules * modW;
+
+                        int runStart = -1;
+                        for (int i = 0; i <= bars.Length; i++)
                         {
-                            if (bars[i])
-                                g.FillRectangle(Brushes.Black, marginX + i * modW, barTop, modW + 0.2f, barHeight);
+                            bool isBar = (i < bars.Length) && bars[i];
+                            if (isBar && runStart < 0)
+                            {
+                                runStart = i;
+                            }
+                            else if (!isBar && runStart >= 0)
+                            {
+                                float x1 = startX + runStart * modW;
+                                float w = (i - runStart) * modW;
+                                g.FillRectangle(Brushes.Black, x1, barTop, w, barHeight);
+                                runStart = -1;
+                            }
                         }
                     }
 

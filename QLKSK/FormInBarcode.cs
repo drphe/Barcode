@@ -24,7 +24,6 @@ namespace QLKhamsuckhoe
         private TextBox txtStartNo;
         private TextBox txtEndNo;
         private ComboBox cboTubes;
-        private ComboBox cboMode;
         private Button btnPrint;
         private TextBox txtSearch;
         private DataGridView dgvRecent;
@@ -87,18 +86,7 @@ namespace QLKhamsuckhoe
             pnlLeft.Controls.Add(cboTubes);
             y += 36;
 
-            pnlLeft.Controls.Add(new Label { Text = "Kiểu in:", Location = new Point(12, y + 3), AutoSize = true });
-            cboMode = new ComboBox
-            {
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Location = new Point(150, y),
-                Size = new Size(170, 25)
-            };
-            cboMode.Items.Add("Máy in phổ thông");
-            cboMode.Items.Add("BarTender (.btw)");
-            cboMode.SelectedIndex = 0;
-            pnlLeft.Controls.Add(cboMode);
-            y += 42;
+
 
             btnPrint = new Button
             {
@@ -294,10 +282,7 @@ namespace QLKhamsuckhoe
 
             try
             {
-                if (cboMode.SelectedIndex == 1)
-                    BarcodeHelper.PrintBatchBarTender(items);
-                else
-                    BarcodeHelper.PrintBatchWindows(items, selectedPrinter);
+                BarcodeHelper.PrintBatchWindows(items, selectedPrinter);
 
                 SaveUnit(code, name, end);
                 RefreshGrid(txtSearch.Text);

@@ -6,6 +6,25 @@ using System.Windows.Forms;
 
 namespace QLKhamsuckhoe
 {
+    public class UpperTextBox : TextBox
+    {
+        public UpperTextBox()
+        {
+            this.CharacterCasing = CharacterCasing.Upper;
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x0102 || m.Msg == 0x0286) // WM_CHAR or WM_IME_CHAR
+            {
+                char c = (char)m.WParam.ToInt32();
+                if (char.IsLower(c))
+                    m.WParam = (IntPtr)char.ToUpper(c);
+            }
+            base.WndProc(ref m);
+        }
+    }
+
     public static class UIHelper
     {
         private static Icon cachedIcon;

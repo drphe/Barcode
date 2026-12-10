@@ -10,7 +10,7 @@ namespace QLKhamsuckhoe
     {
         private TextBox txtStt;
         private Button btnRefresh;
-        private TextBox txtTen;
+        private UpperTextBox txtTen;
         private TextBox txtNamSinh;
         private ComboBox cboGioiTinh;
         private TextBox txtCccd;
@@ -25,7 +25,6 @@ namespace QLKhamsuckhoe
 
         private CheckBox chkAutoId;
         private TextBox txtAutoStartId;
-        private ComboBox cboPrintMode;
 
         private DateTimePicker dtTuNgay;
         private DateTimePicker dtDenNgay;
@@ -230,7 +229,12 @@ namespace QLKhamsuckhoe
             grp.Controls.Add(btnRefresh);
 
             grp.Controls.Add(MakeLabel("Tên:", 242, y1));
-            txtTen = MakeInput(288, y1, 330);
+            txtTen = new UpperTextBox
+            {
+                Location = new Point(288, y1),
+                Width = 330,
+                Font = new Font("Times New Roman", 13.5f, FontStyle.Regular)
+            };
             txtTen.CharacterCasing = CharacterCasing.Upper;
             txtTen.KeyPress += (s, e) =>
             {
@@ -341,17 +345,7 @@ namespace QLKhamsuckhoe
             };
             grp.Controls.Add(txtAutoStartId);
 
-            cboPrintMode = new ComboBox
-            {
-                Location = new Point(455, y4),
-                Width = 230,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = new Font("Times New Roman", 12f, FontStyle.Regular)
-            };
-            cboPrintMode.Items.Add("Máy in phổ thông (4 tem)");
-            cboPrintMode.Items.Add("BarTender (.btw - 4 tem)");
-            cboPrintMode.SelectedIndex = 0;
-            grp.Controls.Add(cboPrintMode);
+
         }
 
         private void BuildSearchGroup(GroupBox grp)
@@ -569,7 +563,6 @@ namespace QLKhamsuckhoe
 
             if (chkAutoId.Checked)
             {
-                bool useBarTender = cboPrintMode.SelectedIndex == 1;
                 try
                 {
                     BarcodeHelper.PrintPatientBarcodes(
@@ -577,7 +570,7 @@ namespace QLKhamsuckhoe
                         model.FullName,
                         model.Dob,
                         4,
-                        useBarTender,
+                        false,
                         selectedPrinterName);
                 }
                 catch (Exception ex)

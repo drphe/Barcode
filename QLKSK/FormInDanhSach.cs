@@ -19,6 +19,7 @@ namespace QLKhamsuckhoe
             public string MaId { get; set; }
             public string HoTen { get; set; }
             public string NamSinh { get; set; }
+            public string GioiTinh { get; set; }
             public string SoCccd { get; set; }
             public string GhiChu { get; set; }
         }
@@ -32,7 +33,9 @@ namespace QLKhamsuckhoe
         private TextBox txtNgay;
         private Label lblSoLuong;
         private Label lblOrientation;
+        private Label lblFontSize;
 
+        private CheckBox chkFullDob;
         private CheckBox chkHbSAg;
         private CheckBox chkHCV;
         private CheckBox chkABO;
@@ -43,7 +46,10 @@ namespace QLKhamsuckhoe
         private TextBox txtCustomCol;
         private FlowLayoutPanel flpCustomCols;
         private FlowLayoutPanel pdfViewerPanel;
+
         private double previewZoom = 0.80;
+        private float baseFontPt = 11.0f;
+        private bool? manualLandscape = null;
 
         private PrintDocument printDoc;
         private int printRowIdx = 0;
@@ -72,6 +78,7 @@ namespace QLKhamsuckhoe
                 string maId = SafeCell(dgv, r, "stt");
                 string hoTen = SafeCell(dgv, r, "full_name");
                 string namSinh = SafeCell(dgv, r, "dob");
+                string gioi = SafeCell(dgv, r, "gender");
                 string cccd = SafeCell(dgv, r, "id_card");
                 string ghiChu = SafeCell(dgv, r, "note");
                 string unit = SafeCell(dgv, r, "unit_name");
@@ -84,6 +91,7 @@ namespace QLKhamsuckhoe
                     MaId = maId,
                     HoTen = hoTen,
                     NamSinh = namSinh,
+                    GioiTinh = gioi,
                     SoCccd = cccd,
                     GhiChu = ghiChu
                 });
@@ -92,51 +100,56 @@ namespace QLKhamsuckhoe
 
         private void BuildUI()
         {
-            this.Text = "Xem trước & In danh sách (PDF)";
-            this.Size = new Size(1100, 740);
+            this.Text = "Xem trước & In danh sách KSK";
+            this.Size = new Size(1140, 760);
             this.StartPosition = FormStartPosition.CenterParent;
             this.Font = new Font("Times New Roman", 11.25f);
 
             var topPanel = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 148,
+                Height = 152,
                 BorderStyle = BorderStyle.FixedSingle
             };
 
+            // Hàng 1: Tên đơn vị, Ngày, Số lượng, A-/A+, Xoay trang, Xuất PDF, In
             topPanel.Controls.Add(new Label { Text = "Tên đơn vị:", Location = new Point(12, 14), AutoSize = true });
-            txtDonVi = new TextBox { Location = new Point(105, 10), Width = 265, Text = defaultUnitName };
+            txtDonVi = new TextBox { Location = new Point(102, 10), Width = 235, Text = defaultUnitName };
             txtDonVi.TextChanged += (s, e) => RefreshPreview();
             topPanel.Controls.Add(txtDonVi);
 
-            topPanel.Controls.Add(new Label { Text = "Ngày:", Location = new Point(382, 14), AutoSize = true });
-            txtNgay = new TextBox { Location = new Point(430, 10), Width = 110, Text = DateTime.Now.ToString("dd/MM/yyyy") };
+            topPanel.Controls.Add(new Label { Text = "Ngày:", Location = new Point(345, 14), AutoSize = true });
+            txtNgay = new TextBox { Location = new Point(392, 10), Width = 100, Text = DateTime.Now.ToString("dd/MM/yyyy") };
             txtNgay.TextChanged += (s, e) => RefreshPreview();
             topPanel.Controls.Add(txtNgay);
 
             lblSoLuong = new Label
             {
-                Text = "Số lượng: " + rows.Count + " người",
-                Location = new Point(550, 14),
+                Text = rows.Count + " người",
+                Location = new Point(500, 14),
                 AutoSize = true,
                 Font = new Font("Times New Roman", 11.25f, FontStyle.Bold)
             };
             topPanel.Controls.Add(lblSoLuong);
 
-            lblOrientation = new Label
-            {
-                Text = "Khổ giấy: Dọc",
-                Location = new Point(695, 14),
-                AutoSize = true,
-                ForeColor = Color.DarkBlue
-            };
-            topPanel.Controls.Add(lblOrientation);
+            var btnFontMinus = new Button { Text = "A-", Location = new Point(580, 9), Size = new Size(38, 30), UseVisualStyleBackColor = true };
+            btnFontMinus.Click += (s, e) => { baseFontPt = Math.Max(8.5f, baseFontPt - 0.5f); lblFontSize.Text = baseFontPt.ToString("0.#") + "pt"; RefreshPreview(); };
+            lblFontSize = new Label { Text = "11pt", Location = new Point(622, 14), Size = new Size(42, 22), TextAlign = ContentAlignment.MiddleCenter };
+            var btnFontPlus = new Button { Text = "A+", Location = new Point(666, 9), Size = new Size(38, 30), UseVisualStyleBackColor = true };
+            btnFontPlus.Click += (s, e) => { baseFontPt = Math.Min(15.0f, baseFontPt + 0.5f); lblFontSize.Text = baseFontPt.ToString("0.#") + "pt"; RefreshPreview(); };
+            topPanel.Controls.Add(btnFontMinus);
+            topPanel.Controls.Add(lblFontSize);
+            topPanel.Controls.Add(btnFontPlus);
+
+            var btnRotate = new Button { Text = "Xoay dọc/ngang", Location = new Point(714, 9), Size = new Size(125, 30), UseVisualStyleBackColor = true };
+            btnRotate.Click += (s, e) => { manualLandscape = !IsLandscapeActive(); RefreshPreview(); };
+            topPanel.Controls.Add(btnRotate);
 
             var btnExportPdf = new Button
             {
                 Text = "Xuất / Mở PDF",
-                Location = new Point(825, 8),
-                Size = new Size(125, 32),
+                Location = new Point(848, 8),
+                Size = new Size(130, 32),
                 Font = new Font("Times New Roman", 11.25f, FontStyle.Bold),
                 UseVisualStyleBackColor = true
             };
@@ -146,33 +159,43 @@ namespace QLKhamsuckhoe
             var btnPrint = new Button
             {
                 Text = "In danh sách",
-                Location = new Point(958, 8),
-                Size = new Size(115, 32),
+                Location = new Point(986, 8),
+                Size = new Size(122, 32),
                 Font = new Font("Times New Roman", 11.25f, FontStyle.Bold),
                 UseVisualStyleBackColor = true
             };
             btnPrint.Click += BtnPrint_Click;
             topPanel.Controls.Add(btnPrint);
 
-            // Hàng 2: Chọn thêm cột có sẵn
-            topPanel.Controls.Add(new Label { Text = "Chọn thêm cột:", Location = new Point(12, 52), AutoSize = true, Font = new Font("Times New Roman", 11.25f, FontStyle.Bold) });
-            chkHbSAg = AddCheck("HbSAg", 140, false, topPanel);
-            chkHCV = AddCheck("HCV", 225, false, topPanel);
-            chkABO = AddCheck("ABO", 295, false, topPanel);
-            chkMienDich = AddCheck("Miễn Dịch", 365, false, topPanel);
-            chkMaTuy = AddCheck("Ma túy", 480, false, topPanel);
-            chkGhiChu = AddCheck("Ghi chú", 570, true, topPanel);
+            // Hàng 2: Chọn thêm cột + Hiển thị ngày sinh đầy đủ + Zoom
+            topPanel.Controls.Add(new Label { Text = "Thêm cột:", Location = new Point(12, 52), AutoSize = true, Font = new Font("Times New Roman", 11.25f, FontStyle.Bold) });
+            chkHbSAg = AddCheck("HbSAg", 95, false, topPanel);
+            chkHCV = AddCheck("HCV", 172, false, topPanel);
+            chkABO = AddCheck("ABO", 236, false, topPanel);
+            chkMienDich = AddCheck("Miễn Dịch", 300, false, topPanel);
+            chkMaTuy = AddCheck("Ma túy", 405, false, topPanel);
+            chkGhiChu = AddCheck("Ghi chú", 488, true, topPanel);
+            chkFullDob = AddCheck("Ngày sinh đầy đủ", 575, true, topPanel);
 
-            var btnZoomIn = new Button { Text = "Phóng to", Location = new Point(860, 48), Size = new Size(100, 30), UseVisualStyleBackColor = true };
+            lblOrientation = new Label
+            {
+                Text = "Khổ dọc",
+                Location = new Point(728, 52),
+                AutoSize = true,
+                ForeColor = Color.DarkBlue
+            };
+            topPanel.Controls.Add(lblOrientation);
+
+            var btnZoomIn = new Button { Text = "Phóng to", Location = new Point(900, 48), Size = new Size(100, 30), UseVisualStyleBackColor = true };
             btnZoomIn.Click += (s, e) => { previewZoom = Math.Min(1.5, previewZoom + 0.15); RebuildViewerPictures(); };
-            var btnZoomOut = new Button { Text = "Thu nhỏ", Location = new Point(968, 48), Size = new Size(100, 30), UseVisualStyleBackColor = true };
+            var btnZoomOut = new Button { Text = "Thu nhỏ", Location = new Point(1008, 48), Size = new Size(100, 30), UseVisualStyleBackColor = true };
             btnZoomOut.Click += (s, e) => { previewZoom = Math.Max(0.45, previewZoom - 0.15); RebuildViewerPictures(); };
             topPanel.Controls.Add(btnZoomIn);
             topPanel.Controls.Add(btnZoomOut);
 
             // Hàng 3: Thêm cột tùy chỉnh (nằm trước Ghi chú)
-            topPanel.Controls.Add(new Label { Text = "Thêm cột:", Location = new Point(12, 92), AutoSize = true, Font = new Font("Times New Roman", 11.25f, FontStyle.Bold) });
-            txtCustomCol = new TextBox { Location = new Point(105, 88), Width = 175 };
+            topPanel.Controls.Add(new Label { Text = "Cột khác:", Location = new Point(12, 92), AutoSize = true, Font = new Font("Times New Roman", 11.25f, FontStyle.Bold) });
+            txtCustomCol = new TextBox { Location = new Point(102, 88), Width = 185 };
             txtCustomCol.KeyDown += (s, e) =>
             {
                 if (e.KeyCode == Keys.Enter)
@@ -183,14 +206,14 @@ namespace QLKhamsuckhoe
             };
             topPanel.Controls.Add(txtCustomCol);
 
-            var btnAddCol = new Button { Text = "Thêm cột", Location = new Point(288, 86), Size = new Size(95, 30), UseVisualStyleBackColor = true };
+            var btnAddCol = new Button { Text = "Thêm cột", Location = new Point(295, 86), Size = new Size(95, 30), UseVisualStyleBackColor = true };
             btnAddCol.Click += (s, e) => AddCustomColumn();
             topPanel.Controls.Add(btnAddCol);
 
             flpCustomCols = new FlowLayoutPanel
             {
-                Location = new Point(392, 85),
-                Size = new Size(680, 56),
+                Location = new Point(400, 85),
+                Size = new Size(710, 58),
                 AutoScroll = true
             };
             topPanel.Controls.Add(flpCustomCols);
@@ -205,8 +228,8 @@ namespace QLKhamsuckhoe
                 AutoScroll = true,
                 FlowDirection = FlowDirection.TopDown,
                 WrapContents = false,
-                BackColor = Color.FromArgb(82, 86, 89),
-                Padding = new Padding(20)
+                BackColor = Color.FromArgb(226, 232, 240),
+                Padding = new Padding(24)
             };
 
             this.Controls.Add(pdfViewerPanel);
@@ -231,6 +254,7 @@ namespace QLKhamsuckhoe
             txtCustomCol.Text = "";
             txtCustomCol.Focus();
             RebuildCustomColumnChips();
+            manualLandscape = null;
             RefreshPreview();
         }
 
@@ -254,6 +278,7 @@ namespace QLKhamsuckhoe
                 {
                     customColumns.Remove(captured);
                     RebuildCustomColumnChips();
+                    manualLandscape = null;
                     RefreshPreview();
                 };
                 flpCustomCols.Controls.Add(chip);
@@ -269,23 +294,37 @@ namespace QLKhamsuckhoe
                 Location = new Point(x, 50),
                 AutoSize = true
             };
-            cb.CheckedChanged += (s, e) => RefreshPreview();
+            cb.CheckedChanged += (s, e) => { manualLandscape = null; RefreshPreview(); };
             parent.Controls.Add(cb);
             return cb;
         }
 
         private List<string> BuildColumns()
         {
-            var cols = new List<string> { "STT", "Mã ID", "Họ và tên", "Ngày sinh", "Số CCCD" };
+            string dobTitle = chkFullDob != null && chkFullDob.Checked ? "Ngày sinh" : "Năm sinh";
+            var cols = new List<string> { "STT", "ID", "Họ và tên", dobTitle, "Giới", "CCCD" };
             if (chkHbSAg.Checked) cols.Add("HbSAg");
             if (chkHCV.Checked) cols.Add("HCV");
             if (chkABO.Checked) cols.Add("ABO");
-            if (chkMienDich.Checked) cols.Add("Miễn Dịch");
+            if (chkMienDich.Checked) cols.Add("Miễn dịch");
             if (chkMaTuy.Checked) cols.Add("Ma túy");
             foreach (string c in customColumns)
                 cols.Add(c);
             if (chkGhiChu.Checked) cols.Add("Ghi chú");
             return cols;
+        }
+
+        private bool IsLandscapeActive()
+        {
+            if (manualLandscape.HasValue) return manualLandscape.Value;
+            int extraCount = 0;
+            if (chkHbSAg.Checked) extraCount++;
+            if (chkHCV.Checked) extraCount++;
+            if (chkABO.Checked) extraCount++;
+            if (chkMienDich.Checked) extraCount++;
+            if (chkMaTuy.Checked) extraCount++;
+            extraCount += customColumns.Count;
+            return extraCount > 1;
         }
 
         private void DisposePages()
@@ -299,14 +338,13 @@ namespace QLKhamsuckhoe
         {
             try
             {
-                var cols = BuildColumns();
-                bool landscape = cols.Count >= 7;
+                bool landscape = IsLandscapeActive();
 
                 DisposePages();
 
                 int baseW = landscape ? 1169 : 827;
                 int baseH = landscape ? 827 : 1169;
-                var margin = new Rectangle(45, 45, baseW - 90, baseH - 90);
+                var margin = new Rectangle(42, 38, baseW - 84, baseH - 76);
 
                 int rowIdx = 0;
                 int safety = 0;
@@ -328,7 +366,7 @@ namespace QLKhamsuckhoe
                 } while (rowIdx < rows.Count && safety < 200);
 
                 lblOrientation.Text = string.Format("{0} | {1} trang",
-                    landscape ? "Khổ giấy: Ngang" : "Khổ giấy: Dọc",
+                    landscape ? "Khổ ngang (A4)" : "Khổ dọc (A4)",
                     renderedPages.Count);
 
                 RebuildViewerPictures();
@@ -356,7 +394,7 @@ namespace QLKhamsuckhoe
                     Size = new Size(dispW, dispH),
                     BackColor = Color.White,
                     BorderStyle = BorderStyle.FixedSingle,
-                    Margin = new Padding(0, 0, 0, 14)
+                    Margin = new Padding(0, 0, 0, 18)
                 };
                 pdfViewerPanel.Controls.Add(pic);
             }
@@ -389,7 +427,6 @@ namespace QLKhamsuckhoe
             }
         }
 
-        // Pure-C# multi-page PDF 1.4 writer (zero external dependencies)
         private static void WritePdfFromPages(string filePath, List<Bitmap> pages)
         {
             using (var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write))
@@ -399,15 +436,12 @@ namespace QLKhamsuckhoe
                 fs.Write(header, 0, header.Length);
 
                 int pageCount = pages.Count;
-                // Objects: 1=Catalog, 2=Pages, then per page (3 objects: Page, Contents, ImageXObject)
                 var pageObjIds = new List<int>();
                 for (int i = 0; i < pageCount; i++)
                     pageObjIds.Add(3 + i * 3);
 
-                // Obj 1: Catalog
                 WritePdfObj(fs, offsets, 1, Encoding.ASCII.GetBytes("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"));
 
-                // Obj 2: Pages
                 var kids = new StringBuilder();
                 foreach (int id in pageObjIds) kids.Append(id).Append(" 0 R ");
                 WritePdfObj(fs, offsets, 2, Encoding.ASCII.GetBytes(
@@ -420,7 +454,6 @@ namespace QLKhamsuckhoe
                     int contentId = pageId + 1;
                     int imgId = pageId + 2;
 
-                    // Convert pixel dimensions (at 192 DPI) to PDF points (72 DPI)
                     double ptW = bmp.Width * 72.0 / 192.0;
                     double ptH = bmp.Height * 72.0 / 192.0;
                     string ptWStr = ptW.ToString("0.##", CultureInfo.InvariantCulture);
@@ -486,8 +519,7 @@ namespace QLKhamsuckhoe
                         "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
-                var cols = BuildColumns();
-                printDoc.DefaultPageSettings.Landscape = cols.Count >= 7;
+                printDoc.DefaultPageSettings.Landscape = IsLandscapeActive();
                 using (var dlg = new PrintDialog { Document = printDoc })
                 {
                     if (dlg.ShowDialog(this) == DialogResult.OK)
@@ -505,36 +537,52 @@ namespace QLKhamsuckhoe
             e.HasMorePages = DrawListPage(e.Graphics, e.MarginBounds, ref printRowIdx);
         }
 
+        private string FormatDobForPrint(string raw)
+        {
+            string s = (raw ?? "").Trim();
+            if (string.IsNullOrEmpty(s)) return "—";
+            if (chkFullDob != null && chkFullDob.Checked)
+                return s;
+            var m = System.Text.RegularExpressions.Regex.Match(s, @"(\d{4})");
+            return m.Success ? m.Groups[1].Value : s;
+        }
+
         private bool DrawListPage(Graphics g, Rectangle margin, ref int currentRowIdx)
         {
             var cols = BuildColumns();
 
-            using (var titleFont = new Font("Times New Roman", 14f, FontStyle.Bold))
-            using (var subFont = new Font("Times New Roman", 11f, FontStyle.Regular))
-            using (var headerFont = new Font("Times New Roman", 10f, FontStyle.Bold))
-            using (var cellFont = new Font("Times New Roman", 10f, FontStyle.Regular))
+            using (var titleFont = new Font("Times New Roman", baseFontPt + 5.5f, FontStyle.Bold))
+            using (var subFont = new Font("Times New Roman", baseFontPt - 0.5f, FontStyle.Italic))
+            using (var headerFont = new Font("Times New Roman", baseFontPt - 0.5f, FontStyle.Bold))
+            using (var cellFont = new Font("Times New Roman", baseFontPt - 0.5f, FontStyle.Regular))
+            using (var boldCellFont = new Font("Times New Roman", baseFontPt - 0.5f, FontStyle.Bold))
+            using (var monoFont = new Font("Consolas", Math.Max(8f, baseFontPt - 1.5f), FontStyle.Regular))
+            using (var headerFill = new SolidBrush(Color.FromArgb(243, 244, 246)))
+            using (var sttBrush = new SolidBrush(Color.FromArgb(68, 68, 68)))
+            using (var borderPen = new Pen(Color.Black, 1.0f))
             using (var centerSf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             using (var leftSf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
             {
                 float y = margin.Top;
-                string title = "DANH SÁCH " + (txtDonVi.Text ?? "").Trim().ToUpper();
-                g.DrawString(title, titleFont, Brushes.Black, new RectangleF(margin.Left, y, margin.Width, 26), centerSf);
+                string title = "DANH SÁCH KSK " + (txtDonVi.Text ?? "").Trim().ToUpper();
+                g.DrawString(title, titleFont, Brushes.Black, new RectangleF(margin.Left, y, margin.Width, 28), centerSf);
                 y += 28;
 
-                string sub = string.Format("Ngày: {0}    |    Số lượng: {1} người", txtNgay.Text.Trim(), rows.Count);
+                string sub = string.Format("Ngày: {0}   |   Tổng số: {1} người", txtNgay.Text.Trim(), rows.Count);
                 g.DrawString(sub, subFont, Brushes.Black, new RectangleF(margin.Left, y, margin.Width, 22), centerSf);
                 y += 28;
 
                 var weights = new List<float>();
                 foreach (string c in cols)
                 {
-                    if (c == "STT") weights.Add(0.7f);
-                    else if (c == "Mã ID") weights.Add(1.2f);
-                    else if (c == "Họ và tên") weights.Add(2.8f);
-                    else if (c == "Ngày sinh") weights.Add(1.3f);
-                    else if (c == "Số CCCD") weights.Add(1.8f);
-                    else if (c == "Ghi chú") weights.Add(1.8f);
-                    else weights.Add(1.1f);
+                    if (c == "STT") weights.Add(0.55f);
+                    else if (c == "ID") weights.Add(0.95f);
+                    else if (c == "Họ và tên") weights.Add(2.95f);
+                    else if (c == "Ngày sinh" || c == "Năm sinh") weights.Add(1.20f);
+                    else if (c == "Giới") weights.Add(0.65f);
+                    else if (c == "CCCD") weights.Add(1.55f);
+                    else if (c == "Ghi chú") weights.Add(1.30f);
+                    else weights.Add(0.95f);
                 }
                 float totalW = 0;
                 foreach (float w in weights) totalW += w;
@@ -542,17 +590,17 @@ namespace QLKhamsuckhoe
                 for (int i = 0; i < cols.Count; i++)
                     colWidths[i] = margin.Width * (weights[i] / totalW);
 
-                float rowH = 24f;
+                float rowH = Math.Max(24f, baseFontPt * 2.25f);
                 float x = margin.Left;
                 for (int i = 0; i < cols.Count; i++)
                 {
-                    var rect = new RectangleF(x, y, colWidths[i], rowH);
-                    g.FillRectangle(Brushes.WhiteSmoke, rect);
-                    g.DrawRectangle(Pens.Black, rect.X, rect.Y, rect.Width, rect.Height);
+                    var rect = new RectangleF(x, y, colWidths[i], rowH + 4f);
+                    g.FillRectangle(headerFill, rect);
+                    g.DrawRectangle(borderPen, rect.X, rect.Y, rect.Width, rect.Height);
                     g.DrawString(cols[i], headerFont, Brushes.Black, rect, centerSf);
                     x += colWidths[i];
                 }
-                y += rowH;
+                y += rowH + 4f;
 
                 while (currentRowIdx < rows.Count)
                 {
@@ -564,19 +612,35 @@ namespace QLKhamsuckhoe
                     for (int i = 0; i < cols.Count; i++)
                     {
                         var rect = new RectangleF(x, y, colWidths[i], rowH);
-                        g.DrawRectangle(Pens.Black, rect.X, rect.Y, rect.Width, rect.Height);
+                        g.DrawRectangle(borderPen, rect.X, rect.Y, rect.Width, rect.Height);
 
                         string val = "";
+                        Font f = cellFont;
+                        Brush b = Brushes.Black;
                         StringFormat sf = centerSf;
-                        string colName = cols[i];
-                        if (colName == "STT") val = (currentRowIdx + 1).ToString();
-                        else if (colName == "Mã ID") val = item.MaId;
-                        else if (colName == "Họ và tên") { val = " " + item.HoTen; sf = leftSf; }
-                        else if (colName == "Ngày sinh") val = item.NamSinh;
-                        else if (colName == "Số CCCD") val = item.SoCccd;
-                        else if (colName == "Ghi chú") { val = " " + item.GhiChu; sf = leftSf; }
+                        RectangleF textRect = rect;
 
-                        g.DrawString(val, cellFont, Brushes.Black, rect, sf);
+                        string colName = cols[i];
+                        if (colName == "STT") { val = (currentRowIdx + 1).ToString(); b = sttBrush; }
+                        else if (colName == "ID") { val = string.IsNullOrEmpty(item.MaId) ? "—" : item.MaId; f = boldCellFont; }
+                        else if (colName == "Họ và tên")
+                        {
+                            val = string.IsNullOrEmpty(item.HoTen) ? "—" : item.HoTen.ToUpper();
+                            f = boldCellFont;
+                            sf = leftSf;
+                            textRect = new RectangleF(rect.X + 5, rect.Y, rect.Width - 8, rect.Height);
+                        }
+                        else if (colName == "Ngày sinh" || colName == "Năm sinh") { val = FormatDobForPrint(item.NamSinh); }
+                        else if (colName == "Giới") { val = string.IsNullOrEmpty(item.GioiTinh) ? "—" : item.GioiTinh; }
+                        else if (colName == "CCCD") { val = string.IsNullOrEmpty(item.SoCccd) ? "—" : item.SoCccd; f = monoFont; }
+                        else if (colName == "Ghi chú")
+                        {
+                            val = item.GhiChu;
+                            sf = leftSf;
+                            textRect = new RectangleF(rect.X + 5, rect.Y, rect.Width - 8, rect.Height);
+                        }
+
+                        g.DrawString(val, f, b, textRect, sf);
                         x += colWidths[i];
                     }
                     y += rowH;
