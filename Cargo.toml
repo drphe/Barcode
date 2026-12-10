@@ -1,0 +1,30 @@
+[package]
+name = "barcode-manager"
+version = "0.1.0"
+edition = "2021"
+authors = ["Khoa Xet Nghiem - Vien Y Hoc Hai Quan"]
+description = "Phan mem Quan ly Barcode & Benh nhan (egui + SQLite + In truc tiep Windows)"
+
+[dependencies]
+eframe = "0.29"
+egui_extras = "0.29"
+rusqlite = { version = "0.32", features = ["bundled"] }
+calamine = "0.26"
+rust_xlsxwriter = "0.79"
+barcoders = "2.0"
+rfd = "0.15"
+chrono = { version = "0.4", features = ["serde"] }
+directories = "5.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+printpdf = "0.7"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.52", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Printing",
+] }
