@@ -139,7 +139,25 @@ namespace QLKhamsuckhoe
             pnlAutoBarcode.Controls.Add(txtAutoStartId);
             pnlAutoBarcode.Controls.Add(lblMode);
             pnlAutoBarcode.Controls.Add(cboPrintMode);
+            var btnInDS = new Button
+            {
+                Text = "🖨 In danh sách",
+                Location = new Point(1025, 1),
+                Size = new Size(140, 25),
+                Font = new Font("Times New Roman", 9.5f, FontStyle.Bold),
+                BackColor = Color.FromArgb(40, 120, 200),
+                ForeColor = Color.White
+            };
+            btnInDS.Click += (s, e) =>
+            {
+                using (var dlg = new FormInDanhSach(dgvQLThe))
+                {
+                    dlg.ShowDialog(this);
+                }
+            };
+
             pnlAutoBarcode.Controls.Add(btnPickPrinter);
+            pnlAutoBarcode.Controls.Add(btnInDS);
             this.Controls.Add(pnlAutoBarcode);
             pnlAutoBarcode.BringToFront();
         }
