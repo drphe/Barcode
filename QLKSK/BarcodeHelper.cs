@@ -83,6 +83,20 @@ namespace QLKhamsuckhoe
             File.WriteAllText(Path.Combine(dir, "printer_name.txt"), name ?? "", Encoding.UTF8);
         }
 
+        public static void PrintPatientBarcodes(string code, string patientName, string dob, int copies, bool useBarTender, string printerName)
+        {
+            string title = string.IsNullOrWhiteSpace(dob) ? (patientName ?? "") : (patientName ?? "") + " (" + dob + ")";
+            var items = new List<BarcodePrintItem>();
+            int total = copies <= 0 ? 4 : copies;
+            for (int i = 1; i <= total; i++)
+                items.Add(new BarcodePrintItem { Code = code, Title = title, TubeIndex = i, TubeTotal = total });
+
+            if (useBarTender)
+                PrintBatchBarTender(items);
+            else
+                PrintBatchWindows(items, printerName);
+        }
+
         public static void Print4LabelsWindows(string code, string patientName, string printerName)
         {
             var items = new List<BarcodePrintItem>();
