@@ -1,0 +1,309 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Windows.Forms;
+
+namespace QLKhamsuckhoe
+{
+    public class FormInBarcode : Form
+    {
+        private class UnitRecord
+        {
+            public string Code { get; set; }
+            public string Name { get; set; }
+            public long LastSerial { get; set; }
+            public string LastDate { get; set; }
+        }
+
+        private TextBox txtUnitCode;
+        private TextBox txtUnitName;
+        private TextBox txtQuantity;
+        private TextBox txtStartNo;
+        private TextBox txtEndNo;
+        private ComboBox cboTubes;
+        private ComboBox cboMode;
+        private Button btnPrint;
+        private TextBox txtSearch;
+        private DataGridView dgvRecent;
+
+        private List<UnitRecord> allUnits = new List<UnitRecord>();
+        private string selectedPrinter;
+
+        public FormInBarcode(string printerName)
+        {
+            selectedPrinter = printerName ?? "";
+            BuildUI();
+            LoadUnits();
+            RefreshGrid("");
+            UpdateEndNo();
+        }
+
+        private void BuildUI()
+        {
+            this.Text = "IN BARCODE";
+            this.Size = new Size(760, 390);
+            this.StartPosition = FormStartPosition.CenterParent;
+            this.FormBorderStyle = FormBorderStyle.FixedDialog;
+            this.MaximizeBox = false;
+            this.MinimizeBox = false;
+            this.Font = new Font("Times New Roman", 10.5f);
+
+            var pnlLeft = new GroupBox
+            {
+                Text = "Thông tin in barcode",
+                Location = new Point(12, 10),
+                Size = new Size(340, 330)
+            };
+
+            int y = 28;
+            AddField(pnlLeft, "Mã đơn vị (3 số):", ref txtUnitCode, y, "100");
+            txtUnitCode.TextChanged += (s, e) => OnUnitCodeChanged();
+            y += 36;
+            AddField(pnlLeft, "Tên đơn vị:", ref txtUnitName, y, "");
+            y += 36;
+            AddField(pnlLeft, "Số lượng:", ref txtQuantity, y, "10");
+            txtQuantity.TextChanged += (s, e) => UpdateEndNo();
+            y += 36;
+            AddField(pnlLeft, "Số bắt đầu:", ref txtStartNo, y, "100001");
+            txtStartNo.TextChanged += (s, e) => UpdateEndNo();
+            y += 36;
+            AddField(pnlLeft, "Số kết thúc (auto):", ref txtEndNo, y, "");
+            txtEndNo.ReadOnly = true;
+            txtEndNo.BackColor = Color.WhiteSmoke;
+            y += 36;
+
+            pnlLeft.Controls.Add(new Label { Text = "Số ống (1-5):", Location = new Point(12, y + 3), AutoSize = true });
+            cboTubes = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Location = new Point(150, y),
+                Size = new Size(170, 25)
+            };
+            for (int t = 1; t <= 5; t++) cboTubes.Items.Add(t.ToString());
+            cboTubes.SelectedIndex = 3; // mặc định 4 ống
+            pnlLeft.Controls.Add(cboTubes);
+            y += 36;
+
+            pnlLeft.Controls.Add(new Label { Text = "Kiểu in:", Location = new Point(12, y + 3), AutoSize = true });
+            cboMode = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Location = new Point(150, y),
+                Size = new Size(170, 25)
+            };
+            cboMode.Items.Add("Máy in phổ thông");
+            cboMode.Items.Add("BarTender (.btw)");
+            cboMode.SelectedIndex = 0;
+            pnlLeft.Controls.Add(cboMode);
+            y += 42;
+
+            btnPrint = new Button
+            {
+                Text = "IN BARCODE",
+                Font = new Font("Times New Roman", 11f, FontStyle.Bold),
+                BackColor = Color.FromArgb(40, 120, 200),
+                ForeColor = Color.White,
+                Location = new Point(85, y),
+                Size = new Size(170, 34)
+            };
+            btnPrint.Click += BtnPrint_Click;
+            pnlLeft.Controls.Add(btnPrint);
+
+            var pnlRight = new GroupBox
+            {
+                Text = "10 đơn vị gần đây",
+                Location = new Point(362, 10),
+                Size = new Size(370, 330)
+            };
+
+            pnlRight.Controls.Add(new Label { Text = "Tìm kiếm:", Location = new Point(10, 28), AutoSize = true });
+            txtSearch = new TextBox { Location = new Point(85, 24), Size = new Size(270, 25) };
+            txtSearch.TextChanged += (s, e) => RefreshGrid(txtSearch.Text);
+            pnlRight.Controls.Add(txtSearch);
+
+            dgvRecent = new DataGridView
+            {
+                Location = new Point(10, 58),
+                Size = new Size(348, 260),
+                ReadOnly = true,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                MultiSelect = false,
+                RowHeadersVisible = false,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
+            };
+            dgvRecent.Columns.Add("Code", "Mã");
+            dgvRecent.Columns.Add("Name", "Tên đơn vị");
+            dgvRecent.Columns.Add("Serial", "Serial cuối");
+            dgvRecent.Columns.Add("Date", "Ngày in");
+            dgvRecent.CellClick += DgvRecent_CellClick;
+            pnlRight.Controls.Add(dgvRecent);
+
+            this.Controls.Add(pnlLeft);
+            this.Controls.Add(pnlRight);
+        }
+
+        private void AddField(Control parent, string label, ref TextBox tb, int y, string def)
+        {
+            parent.Controls.Add(new Label { Text = label, Location = new Point(12, y + 3), AutoSize = true });
+            tb = new TextBox { Location = new Point(150, y), Size = new Size(170, 25), Text = def };
+            parent.Controls.Add(tb);
+        }
+
+        private void UpdateEndNo()
+        {
+            long start, qty;
+            if (long.TryParse(txtStartNo.Text.Trim(), out start) && long.TryParse(txtQuantity.Text.Trim(), out qty) && qty > 0)
+            {
+                long end = start + qty - 1;
+                txtEndNo.Text = end.ToString().PadLeft(txtStartNo.Text.Trim().Length, '0');
+            }
+            else
+            {
+                txtEndNo.Text = "";
+            }
+        }
+
+        private void OnUnitCodeChanged()
+        {
+            string code = txtUnitCode.Text.Trim();
+            var match = allUnits.FirstOrDefault(u => u.Code == code);
+            if (match != null)
+            {
+                txtUnitName.Text = match.Name;
+                txtStartNo.Text = (match.LastSerial + 1).ToString().PadLeft(6, '0');
+            }
+        }
+
+        private void DgvRecent_CellClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0) return;
+            var row = dgvRecent.Rows[e.RowIndex];
+            string code = row.Cells[0].Value?.ToString() ?? "";
+            string name = row.Cells[1].Value?.ToString() ?? "";
+            long lastSerial = 0;
+            long.TryParse(row.Cells[2].Value?.ToString() ?? "0", out lastSerial);
+
+            txtUnitCode.Text = code;
+            txtUnitName.Text = name;
+            txtStartNo.Text = (lastSerial + 1).ToString().PadLeft(6, '0');
+        }
+
+        private string UnitsFilePath()
+        {
+            return Path.Combine(Application.StartupPath, "units_history.tsv");
+        }
+
+        private void LoadUnits()
+        {
+            allUnits.Clear();
+            string path = UnitsFilePath();
+            if (!File.Exists(path)) return;
+            foreach (string line in File.ReadAllLines(path, Encoding.UTF8))
+            {
+                var parts = line.Split('\t');
+                if (parts.Length >= 4)
+                {
+                    long ser = 0;
+                    long.TryParse(parts[2], out ser);
+                    allUnits.Add(new UnitRecord
+                    {
+                        Code = parts[0],
+                        Name = parts[1],
+                        LastSerial = ser,
+                        LastDate = parts[3]
+                    });
+                }
+            }
+        }
+
+        private void SaveUnit(string code, string name, long endSerial)
+        {
+            string today = DateTime.Now.ToString("dd/MM/yyyy");
+            allUnits.RemoveAll(u => u.Code == code);
+            allUnits.Insert(0, new UnitRecord
+            {
+                Code = code,
+                Name = name,
+                LastSerial = endSerial,
+                LastDate = today
+            });
+            var lines = allUnits.Select(u => string.Format("{0}\t{1}\t{2}\t{3}", u.Code, u.Name, u.LastSerial, u.LastDate));
+            File.WriteAllLines(UnitsFilePath(), lines, Encoding.UTF8);
+        }
+
+        private void RefreshGrid(string filter)
+        {
+            dgvRecent.Rows.Clear();
+            string q = (filter ?? "").Trim().ToLower();
+            var list = allUnits
+                .Where(u => string.IsNullOrEmpty(q) || u.Code.ToLower().Contains(q) || u.Name.ToLower().Contains(q))
+                .Take(10);
+            foreach (var u in list)
+                dgvRecent.Rows.Add(u.Code, u.Name, u.LastSerial.ToString(), u.LastDate);
+        }
+
+        private void BtnPrint_Click(object sender, EventArgs e)
+        {
+            string code = txtUnitCode.Text.Trim();
+            string name = txtUnitName.Text.Trim();
+            long qty, start;
+            if (code.Length != 3 || !code.All(char.IsDigit))
+            {
+                MessageBox.Show("Mã đơn vị phải gồm 3 chữ số (VD: 100)", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (!long.TryParse(txtQuantity.Text.Trim(), out qty) || qty <= 0)
+            {
+                MessageBox.Show("Số lượng phải > 0", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (!long.TryParse(txtStartNo.Text.Trim(), out start) || txtStartNo.Text.Trim().Length < 4)
+            {
+                MessageBox.Show("Số bắt đầu không hợp lệ (VD: 100001)", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            int tubes = cboTubes.SelectedIndex + 1;
+            long end = start + qty - 1;
+            int padLen = txtStartNo.Text.Trim().Length;
+
+            var items = new List<BarcodePrintItem>();
+            for (long s = start; s <= end; s++)
+            {
+                string fullCode = s.ToString().PadLeft(padLen, '0');
+                for (int t = 1; t <= tubes; t++)
+                {
+                    items.Add(new BarcodePrintItem
+                    {
+                        Code = fullCode,
+                        Title = name,
+                        TubeIndex = t,
+                        TubeTotal = tubes
+                    });
+                }
+            }
+
+            try
+            {
+                if (cboMode.SelectedIndex == 1)
+                    BarcodeHelper.PrintBatchBarTender(items);
+                else
+                    BarcodeHelper.PrintBatchWindows(items, selectedPrinter);
+
+                SaveUnit(code, name, end);
+                RefreshGrid(txtSearch.Text);
+                MessageBox.Show(string.Format("Đã gửi in {0} mã ({1}..{2}, {3} ống/mã).", qty, start, end, tubes),
+                    "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi in barcode: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+    }
+}

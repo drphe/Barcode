@@ -1,0 +1,42 @@
+name: Build QLKSK Windows Installer
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup NuGet
+        uses: nuget/setup-nuget@v2
+
+      - name: Restore NuGet Packages
+        run: nuget restore QLKSK/QLKhamsuckhoe.csproj -PackagesDirectory packages
+
+      - name: Build Release
+        run: msbuild QLKSK/QLKhamsuckhoe.csproj /p:Configuration=Release /p:Platform=AnyCPU
+
+      - name: Build Installer (.exe) with Inno Setup
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (Test-Path $iscc) {
+            & $iscc QLKSK\installer.iss
+          } else {
+            Write-Host "Inno Setup not found, packaging portable zip only"
+          }
+          Compress-Archive -Path QLKSK\bin\Release\* -DestinationPath dist\QLKhamsuckhoe-Portable.zip -Force
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: QLKhamsuckhoe-Windows
+          path: dist/*
