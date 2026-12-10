@@ -1,0 +1,113 @@
+c:\users\administrator.ih7msyx1sopq2cl\documents\visual studio 2013\Projects\QLKhamsuckhoe\QLKhamsuckhoe\bin\Debug\QLKhamsuckhoe.exe.config
+c:\users\administrator.ih7msyx1sopq2cl\documents\visual studio 2013\Projects\QLKhamsuckhoe\QLKhamsuckhoe\bin\Debug\QLKhamsuckhoe.exe
+c:\users\administrator.ih7msyx1sopq2cl\documents\visual studio 2013\Projects\QLKhamsuckhoe\QLKhamsuckhoe\bin\Debug\QLKhamsuckhoe.pdb
+c:\users\administrator.ih7msyx1sopq2cl\documents\visual studio 2013\Projects\QLKhamsuckhoe\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.csprojResolveAssemblyReference.cache
+c:\users\administrator.ih7msyx1sopq2cl\documents\visual studio 2013\Projects\QLKhamsuckhoe\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.Form1.resources
+c:\users\administrator.ih7msyx1sopq2cl\documents\visual studio 2013\Projects\QLKhamsuckhoe\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.Properties.Resources.resources
+c:\users\administrator.ih7msyx1sopq2cl\documents\visual studio 2013\Projects\QLKhamsuckhoe\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.csproj.GenerateResource.Cache
+c:\users\administrator.ih7msyx1sopq2cl\documents\visual studio 2013\Projects\QLKhamsuckhoe\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.exe
+c:\users\administrator.ih7msyx1sopq2cl\documents\visual studio 2013\Projects\QLKhamsuckhoe\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.pdb
+C:\Users\Administrator.IH7MSYX1SOPQ2CL\documents\visual studio 2013\Projects\QLKhamsuckhoe\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.csproj.ResolveComReference.cache
+C:\Users\Administrator.IH7MSYX1SOPQ2CL\documents\visual studio 2013\Projects\QLKhamsuckhoe\QLKhamsuckhoe\bin\Debug\WebDriver.dll
+C:\Users\Administrator.IH7MSYX1SOPQ2CL\documents\visual studio 2013\Projects\QLKhamsuckhoe\QLKhamsuckhoe\bin\Debug\WebDriver.xml
+E:\QLKhamsuckhoe\bin\Debug\QLKhamsuckhoe.exe.config
+E:\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.csproj.ResolveComReference.cache
+E:\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.exe
+E:\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.pdb
+E:\QLKhamsuckhoe\bin\Debug\QLKhamsuckhoe.exe
+E:\QLKhamsuckhoe\bin\Debug\QLKhamsuckhoe.pdb
+E:\QLKhamsuckhoe\bin\Debug\WebDriver.xml
+E:\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.Form1.resources
+E:\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.Properties.Resources.resources
+E:\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.csproj.GenerateResource.Cache
+E:\QLKhamsuckhoe\bin\Debug\WebDriver.dll
+E:\QLKhamsuckhoe\bin\Debug\Microsoft.CSharp.dll
+E:\QLKhamsuckhoe\bin\Debug\System.Data.DataSetExtensions.dll
+E:\QLKhamsuckhoe\bin\Debug\System.Data.dll
+E:\QLKhamsuckhoe\bin\Debug\System.Deployment.dll
+E:\QLKhamsuckhoe\bin\Debug\System.dll
+E:\QLKhamsuckhoe\bin\Debug\System.Drawing.dll
+E:\QLKhamsuckhoe\bin\Debug\System.Windows.Forms.dll
+E:\QLKhamsuckhoe\bin\Debug\System.Xml.dll
+E:\QLKhamsuckhoe\bin\Debug\System.Xml.Linq.dll
+E:\QLKhamsuckhoe\bin\Debug\XNKSK.mdb
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\QLKhamsuckhoe.exe.config
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.csproj.ResolveComReference.cache
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.exe
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.pdb
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\XNKSK.mdb
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\QLKhamsuckhoe.exe
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\QLKhamsuckhoe.pdb
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\Microsoft.CSharp.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\System.Data.DataSetExtensions.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\System.Data.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\System.Deployment.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\System.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\System.Drawing.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\System.Windows.Forms.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\System.Xml.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\System.Xml.Linq.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\WebDriver.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\WebDriver.xml
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.Form1.resources
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.Properties.Resources.resources
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.csproj.GenerateResource.Cache
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.csprojResolveAssemblyReference.cache
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.FormExcel.resources
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\bin\Debug\Excel.mdb
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.Login.resources
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.doimk.resources
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\QLKhamsuckhoe.exe.config
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.csproj.ResolveComReference.cache
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.exe
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.pdb
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\Excel.mdb
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\QLKhamsuckhoe.exe
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\QLKhamsuckhoe.pdb
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\Microsoft.CSharp.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.Data.DataSetExtensions.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.Data.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.Deployment.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.Drawing.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.Windows.Forms.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.Xml.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.Xml.Linq.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\WebDriver.dll
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\WebDriver.xml
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.Form1.resources
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.FormExcel.resources
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.Login.resources
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.doimk.resources
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.Properties.Resources.resources
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.TAOTK.resources
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.csproj.GenerateResource.Cache
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\QLKhamsuckhoe.exe.config
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.csproj.ResolveComReference.cache
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.exe
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.pdb
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\Excel.mdb
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\QLKhamsuckhoe.exe
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\QLKhamsuckhoe.pdb
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\Microsoft.CSharp.dll
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.Data.DataSetExtensions.dll
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.Data.dll
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.Deployment.dll
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.dll
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.Drawing.dll
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.Windows.Forms.dll
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.Xml.dll
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\System.Xml.Linq.dll
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\WebDriver.dll
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\WebDriver.xml
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.csprojResolveAssemblyReference.cache
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.Form1.resources
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.FormExcel.resources
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.Login.resources
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.doimk.resources
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.Properties.Resources.resources
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.TAOTK.resources
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.csproj.GenerateResource.Cache
+G:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\XNKSK.mdb
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\bin\Debug\XNKSK.mdb
+D:\Ý TƯỞNG VIẾT PHẦN MỀM\PMKSK\QLKhamsuckhoe\obj\Debug\QLKhamsuckhoe.csprojResolveAssemblyReference.cache
