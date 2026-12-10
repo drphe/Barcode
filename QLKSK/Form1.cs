@@ -26,7 +26,6 @@ namespace QLKhamsuckhoe
         private CheckBox chkAutoId;
         private TextBox txtAutoStartId;
         private ComboBox cboPrintMode;
-        private Button btnPickPrinter;
 
         private DateTimePicker dtTuNgay;
         private DateTimePicker dtDenNgay;
@@ -65,9 +64,12 @@ namespace QLKhamsuckhoe
             var mFile = new ToolStripMenuItem("File");
             var mLoadExcel = new ToolStripMenuItem("Load Excel...");
             mLoadExcel.Click += MLoadExcel_Click;
+            var mPickPrinter = new ToolStripMenuItem("Chọn máy in...");
+            mPickPrinter.Click += MPickPrinter_Click;
             var mExit = new ToolStripMenuItem("Thoát");
             mExit.Click += (s, e) => Application.Exit();
             mFile.DropDownItems.Add(mLoadExcel);
+            mFile.DropDownItems.Add(mPickPrinter);
             mFile.DropDownItems.Add(new ToolStripSeparator());
             mFile.DropDownItems.Add(mExit);
 
@@ -153,7 +155,10 @@ namespace QLKhamsuckhoe
                 Font = new Font("Times New Roman", 13.5f, FontStyle.Regular)
             };
             dgvDanhSach.RowTemplate.Height = 30;
+            dgvDanhSach.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.EnableResizing;
+            dgvDanhSach.ColumnHeadersHeight = 42;
             dgvDanhSach.ColumnHeadersDefaultCellStyle.Font = new Font("Times New Roman", 12f, FontStyle.Bold);
+            dgvDanhSach.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
             dgvDanhSach.CellClick += DgvDanhSach_CellClick;
             grpList.Controls.Add(dgvDanhSach);
 
@@ -212,6 +217,7 @@ namespace QLKhamsuckhoe
 
             grp.Controls.Add(MakeLabel("Tên:", 242, y1));
             txtTen = MakeInput(288, y1, 330);
+            txtTen.CharacterCasing = CharacterCasing.Upper;
             txtTen.KeyDown += TxtTen_KeyDown;
             grp.Controls.Add(txtTen);
 
@@ -287,11 +293,11 @@ namespace QLKhamsuckhoe
             grp.Controls.Add(btnXuatExcel);
             grp.Controls.Add(btnInDanhSach);
 
-            // Hàng 4: Checkbox tăng ID & mã ID bắt đầu cùng khung Thông tin
+            // Hàng 4: Checkbox Tạo ID tự động & mã ID bắt đầu cùng khung Thông tin
             int y4 = 176;
             chkAutoId = new CheckBox
             {
-                Text = "Tự động tăng ID & in 4 barcode",
+                Text = "Tạo ID tự động",
                 Location = new Point(14, y4 + 4),
                 AutoSize = true,
                 Font = new Font("Times New Roman", 12f, FontStyle.Bold)
@@ -299,8 +305,8 @@ namespace QLKhamsuckhoe
             chkAutoId.CheckedChanged += ChkAutoId_CheckedChanged;
             grp.Controls.Add(chkAutoId);
 
-            grp.Controls.Add(MakeLabel("Mã ID bắt đầu:", 265, y4));
-            txtAutoStartId = MakeInput(392, y4, 100);
+            grp.Controls.Add(MakeLabel("Mã ID bắt đầu:", 185, y4));
+            txtAutoStartId = MakeInput(315, y4, 125);
             txtAutoStartId.Text = "100001";
             txtAutoStartId.TextChanged += (s, e) =>
             {
@@ -313,8 +319,8 @@ namespace QLKhamsuckhoe
 
             cboPrintMode = new ComboBox
             {
-                Location = new Point(502, y4),
-                Width = 205,
+                Location = new Point(455, y4),
+                Width = 230,
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 Font = new Font("Times New Roman", 12f, FontStyle.Regular)
             };
@@ -322,28 +328,6 @@ namespace QLKhamsuckhoe
             cboPrintMode.Items.Add("BarTender (.btw - 4 tem)");
             cboPrintMode.SelectedIndex = 0;
             grp.Controls.Add(cboPrintMode);
-
-            btnPickPrinter = new Button
-            {
-                Text = string.IsNullOrEmpty(selectedPrinterName) ? "Chọn máy in..." : "Máy in: " + selectedPrinterName,
-                Location = new Point(716, y4 - 1),
-                Size = new Size(196, 31),
-                Font = new Font("Times New Roman", 11.25f, FontStyle.Regular),
-                UseVisualStyleBackColor = true
-            };
-            btnPickPrinter.Click += (s, e) =>
-            {
-                using (var dlg = new PrintDialog())
-                {
-                    if (dlg.ShowDialog(this) == DialogResult.OK)
-                    {
-                        selectedPrinterName = dlg.PrinterSettings.PrinterName;
-                        BarcodeHelper.SavePrinterName(selectedPrinterName);
-                        btnPickPrinter.Text = "Máy in: " + selectedPrinterName;
-                    }
-                }
-            };
-            grp.Controls.Add(btnPickPrinter);
         }
 
         private void BuildSearchGroup(GroupBox grp)
@@ -359,6 +343,7 @@ namespace QLKhamsuckhoe
 
             grp.Controls.Add(new Label { Text = "Từ khóa:", Location = new Point(14, 110), AutoSize = true, Font = lblFont });
             txtTimKiem = new TextBox { Location = new Point(108, 106), Width = 205, Font = lblFont };
+            txtTimKiem.TextChanged += (s, e) => LoadTable();
             txtTimKiem.KeyDown += (s, e) =>
             {
                 if (e.KeyCode == Keys.Enter)
@@ -652,6 +637,24 @@ namespace QLKhamsuckhoe
                 dlg.ShowDialog(this);
         }
 
+        private void MPickPrinter_Click(object sender, EventArgs e)
+        {
+            using (var dlg = new PrintDialog())
+            {
+                if (!string.IsNullOrEmpty(selectedPrinterName))
+                {
+                    try { dlg.PrinterSettings.PrinterName = selectedPrinterName; } catch { }
+                }
+                if (dlg.ShowDialog(this) == DialogResult.OK)
+                {
+                    selectedPrinterName = dlg.PrinterSettings.PrinterName;
+                    BarcodeHelper.SavePrinterName(selectedPrinterName);
+                    MessageBox.Show("Đã chọn máy in mặc định: " + selectedPrinterName,
+                        "Chọn máy in", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            }
+        }
+
         private void OpenMaDonViPopup(object sender, EventArgs e)
         {
             using (var dlg = new FormMaDonVi())
@@ -668,40 +671,25 @@ namespace QLKhamsuckhoe
             }
             using (var sfd = new SaveFileDialog
             {
-                Filter = "CSV (Excel)|*.csv",
-                FileName = "DanhSach_KSK_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".csv"
+                Filter = "Excel Workbook (*.xlsx)|*.xlsx",
+                FileName = "DanhSach_KSK_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".xlsx"
             })
             {
                 if (sfd.ShowDialog(this) == DialogResult.OK)
                 {
-                    using (var sw = new StreamWriter(sfd.FileName, false, System.Text.Encoding.UTF8))
+                    try
                     {
-                        sw.WriteLine("STT,Ho va ten,Ngay sinh,Gioi tinh,So CCCD,Dia chi,Don vi,Ngay lam,Ghi chu");
-                        foreach (DataGridViewRow r in dgvDanhSach.Rows)
-                        {
-                            if (r.IsNewRow) continue;
-                            sw.WriteLine(string.Join(",",
-                                CsvEsc(r.Cells["stt"].Value),
-                                CsvEsc(r.Cells["full_name"].Value),
-                                CsvEsc(r.Cells["dob"].Value),
-                                CsvEsc(r.Cells["gender"].Value),
-                                CsvEsc(r.Cells["id_card"].Value),
-                                CsvEsc(r.Cells["address"].Value),
-                                CsvEsc(r.Cells["unit_name"].Value),
-                                CsvEsc(r.Cells["work_date"].Value),
-                                CsvEsc(r.Cells["note"].Value)
-                            ));
-                        }
+                        ExcelExporter.ExportDataSheet(sfd.FileName, dgvDanhSach);
+                        MessageBox.Show("Đã xuất file Excel (sheet DATA): " + sfd.FileName,
+                            "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
-                    MessageBox.Show("Đã xuất file: " + sfd.FileName, "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("Lỗi xuất Excel: " + ex.Message,
+                            "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
                 }
             }
-        }
-
-        private static string CsvEsc(object v)
-        {
-            string s = v == null || v == DBNull.Value ? "" : v.ToString();
-            return "\"" + s.Replace("\"", "\"\"") + "\"";
         }
     }
 }

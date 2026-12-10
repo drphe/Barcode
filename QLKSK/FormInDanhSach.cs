@@ -18,6 +18,7 @@ namespace QLKhamsuckhoe
         }
 
         private readonly List<RowItem> rows = new List<RowItem>();
+        private readonly List<string> customColumns = new List<string>();
         private string defaultUnitName = "ĐƠN VỊ KHÁM SỨC KHỎE";
 
         private TextBox txtDonVi;
@@ -32,7 +33,14 @@ namespace QLKhamsuckhoe
         private CheckBox chkMaTuy;
         private CheckBox chkGhiChu;
 
+        private TextBox txtCustomCol;
+        private FlowLayoutPanel flpCustomCols;
+
         private PrintPreviewControl previewCtrl;
+        private Panel fallbackPanel;
+        private PictureBox picFallback;
+        private double fallbackZoom = 0.9;
+
         private PrintDocument printDoc;
         private int printRowIdx = 0;
 
@@ -80,14 +88,14 @@ namespace QLKhamsuckhoe
         private void BuildUI()
         {
             this.Text = "Xem trước & In danh sách";
-            this.Size = new Size(1060, 700);
+            this.Size = new Size(1080, 720);
             this.StartPosition = FormStartPosition.CenterParent;
             this.Font = new Font("Times New Roman", 11.25f);
 
             var topPanel = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 104,
+                Height = 148,
                 BorderStyle = BorderStyle.FixedSingle
             };
 
@@ -122,7 +130,7 @@ namespace QLKhamsuckhoe
             var btnPrint = new Button
             {
                 Text = "In danh sách",
-                Location = new Point(890, 8),
+                Location = new Point(915, 8),
                 Size = new Size(135, 32),
                 Font = new Font("Times New Roman", 11.25f, FontStyle.Bold),
                 UseVisualStyleBackColor = true
@@ -130,7 +138,8 @@ namespace QLKhamsuckhoe
             btnPrint.Click += BtnPrint_Click;
             topPanel.Controls.Add(btnPrint);
 
-            topPanel.Controls.Add(new Label { Text = "Chọn thêm cột:", Location = new Point(12, 58), AutoSize = true, Font = new Font("Times New Roman", 11.25f, FontStyle.Bold) });
+            // Hàng 2: Chọn thêm cột có sẵn
+            topPanel.Controls.Add(new Label { Text = "Chọn thêm cột:", Location = new Point(12, 52), AutoSize = true, Font = new Font("Times New Roman", 11.25f, FontStyle.Bold) });
             chkHbSAg = AddCheck("HbSAg", 140, false, topPanel);
             chkHCV = AddCheck("HCV", 225, false, topPanel);
             chkABO = AddCheck("ABO", 295, false, topPanel);
@@ -138,12 +147,55 @@ namespace QLKhamsuckhoe
             chkMaTuy = AddCheck("Ma túy", 480, false, topPanel);
             chkGhiChu = AddCheck("Ghi chú", 570, true, topPanel);
 
-            var btnZoomIn = new Button { Text = "Phóng to", Location = new Point(790, 52), Size = new Size(105, 30), UseVisualStyleBackColor = true };
-            btnZoomIn.Click += (s, e) => { if (previewCtrl != null) previewCtrl.Zoom = Math.Min(2.0, previewCtrl.Zoom + 0.15); };
-            var btnZoomOut = new Button { Text = "Thu nhỏ", Location = new Point(905, 52), Size = new Size(105, 30), UseVisualStyleBackColor = true };
-            btnZoomOut.Click += (s, e) => { if (previewCtrl != null) previewCtrl.Zoom = Math.Max(0.4, previewCtrl.Zoom - 0.15); };
+            var btnZoomIn = new Button { Text = "Phóng to", Location = new Point(830, 48), Size = new Size(105, 30), UseVisualStyleBackColor = true };
+            btnZoomIn.Click += (s, e) =>
+            {
+                if (PrinterSettings.InstalledPrinters.Count > 0 && previewCtrl != null)
+                    previewCtrl.Zoom = Math.Min(2.0, previewCtrl.Zoom + 0.15);
+                else
+                {
+                    fallbackZoom = Math.Min(1.8, fallbackZoom + 0.15);
+                    RefreshPreview();
+                }
+            };
+            var btnZoomOut = new Button { Text = "Thu nhỏ", Location = new Point(945, 48), Size = new Size(105, 30), UseVisualStyleBackColor = true };
+            btnZoomOut.Click += (s, e) =>
+            {
+                if (PrinterSettings.InstalledPrinters.Count > 0 && previewCtrl != null)
+                    previewCtrl.Zoom = Math.Max(0.4, previewCtrl.Zoom - 0.15);
+                else
+                {
+                    fallbackZoom = Math.Max(0.5, fallbackZoom - 0.15);
+                    RefreshPreview();
+                }
+            };
             topPanel.Controls.Add(btnZoomIn);
             topPanel.Controls.Add(btnZoomOut);
+
+            // Hàng 3: Thêm cột tùy chỉnh (nằm trước Ghi chú) + danh sách cột đã thêm (bấm để xóa)
+            topPanel.Controls.Add(new Label { Text = "Thêm cột:", Location = new Point(12, 92), AutoSize = true, Font = new Font("Times New Roman", 11.25f, FontStyle.Bold) });
+            txtCustomCol = new TextBox { Location = new Point(105, 88), Width = 175 };
+            txtCustomCol.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    AddCustomColumn();
+                }
+            };
+            topPanel.Controls.Add(txtCustomCol);
+
+            var btnAddCol = new Button { Text = "Thêm cột", Location = new Point(288, 86), Size = new Size(95, 30), UseVisualStyleBackColor = true };
+            btnAddCol.Click += (s, e) => AddCustomColumn();
+            topPanel.Controls.Add(btnAddCol);
+
+            flpCustomCols = new FlowLayoutPanel
+            {
+                Location = new Point(392, 85),
+                Size = new Size(660, 56),
+                AutoScroll = true
+            };
+            topPanel.Controls.Add(flpCustomCols);
 
             printDoc = new PrintDocument();
             printDoc.BeginPrint += (s, e) => { printRowIdx = 0; };
@@ -152,13 +204,74 @@ namespace QLKhamsuckhoe
             previewCtrl = new PrintPreviewControl
             {
                 Dock = DockStyle.Fill,
-                Document = printDoc,
                 Zoom = 0.85,
-                UseAntiAlias = true
+                UseAntiAlias = true,
+                Visible = false
             };
 
+            fallbackPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                AutoScroll = true,
+                BackColor = Color.DimGray,
+                Visible = false
+            };
+            picFallback = new PictureBox
+            {
+                Location = new Point(16, 16),
+                SizeMode = PictureBoxSizeMode.AutoSize,
+                BackColor = Color.White
+            };
+            fallbackPanel.Controls.Add(picFallback);
+
             this.Controls.Add(previewCtrl);
+            this.Controls.Add(fallbackPanel);
             this.Controls.Add(topPanel);
+        }
+
+        private void AddCustomColumn()
+        {
+            string colName = (txtCustomCol.Text ?? "").Trim();
+            if (string.IsNullOrEmpty(colName)) return;
+            foreach (string existing in customColumns)
+            {
+                if (string.Equals(existing, colName, StringComparison.OrdinalIgnoreCase))
+                {
+                    txtCustomCol.SelectAll();
+                    txtCustomCol.Focus();
+                    return;
+                }
+            }
+            customColumns.Add(colName);
+            txtCustomCol.Text = "";
+            txtCustomCol.Focus();
+            RebuildCustomColumnChips();
+            RefreshPreview();
+        }
+
+        private void RebuildCustomColumnChips()
+        {
+            flpCustomCols.Controls.Clear();
+            foreach (string colName in customColumns)
+            {
+                string captured = colName;
+                var chip = new Button
+                {
+                    Text = captured + "  [X]",
+                    AutoSize = true,
+                    Height = 26,
+                    Margin = new Padding(3),
+                    UseVisualStyleBackColor = true,
+                    Font = new Font("Times New Roman", 10.5f, FontStyle.Regular)
+                };
+                chip.Click += (s, e) =>
+                {
+                    customColumns.Remove(captured);
+                    RebuildCustomColumnChips();
+                    RefreshPreview();
+                };
+                flpCustomCols.Controls.Add(chip);
+            }
         }
 
         private CheckBox AddCheck(string text, int x, bool isChecked, Control parent)
@@ -167,7 +280,7 @@ namespace QLKhamsuckhoe
             {
                 Text = text,
                 Checked = isChecked,
-                Location = new Point(x, 56),
+                Location = new Point(x, 50),
                 AutoSize = true
             };
             cb.CheckedChanged += (s, e) => RefreshPreview();
@@ -183,6 +296,9 @@ namespace QLKhamsuckhoe
             if (chkABO.Checked) cols.Add("ABO");
             if (chkMienDich.Checked) cols.Add("Miễn Dịch");
             if (chkMaTuy.Checked) cols.Add("Ma túy");
+            // Các cột nhập thêm nằm trước cột Ghi chú
+            foreach (string c in customColumns)
+                cols.Add(c);
             if (chkGhiChu.Checked) cols.Add("Ghi chú");
             return cols;
         }
@@ -191,21 +307,53 @@ namespace QLKhamsuckhoe
         {
             try
             {
-                if (PrinterSettings.InstalledPrinters.Count == 0)
-                {
-                    lblOrientation.Text = "Chưa có máy in trên hệ thống";
-                    return;
-                }
                 var cols = BuildColumns();
                 bool landscape = cols.Count >= 7;
-                printDoc.DefaultPageSettings.Landscape = landscape;
-                lblOrientation.Text = landscape ? "Khổ giấy: Ngang (tự động)" : "Khổ giấy: Dọc (tự động)";
-                previewCtrl.InvalidatePreview();
+
+                if (PrinterSettings.InstalledPrinters.Count > 0)
+                {
+                    fallbackPanel.Visible = false;
+                    previewCtrl.Visible = true;
+                    if (previewCtrl.Document == null)
+                        previewCtrl.Document = printDoc;
+                    printDoc.DefaultPageSettings.Landscape = landscape;
+                    lblOrientation.Text = landscape ? "Khổ giấy: Ngang (tự động)" : "Khổ giấy: Dọc (tự động)";
+                    previewCtrl.InvalidatePreview();
+                }
+                else
+                {
+                    // Máy chưa cài máy in: tuyệt đối không gán Document cho PrintPreviewControl để tránh InvalidPrinterException
+                    previewCtrl.Document = null;
+                    previewCtrl.Visible = false;
+                    fallbackPanel.Visible = true;
+                    lblOrientation.Text = (landscape ? "Khổ giấy: Ngang" : "Khổ giấy: Dọc") + " (Chưa có máy in)";
+                    RenderFallbackPreview(landscape);
+                }
             }
             catch (Exception ex)
             {
                 lblOrientation.Text = "Lỗi xem trước: " + ex.Message;
             }
+        }
+
+        private void RenderFallbackPreview(bool landscape)
+        {
+            int w = (int)((landscape ? 1050 : 760) * fallbackZoom);
+            int h = (int)((landscape ? 760 : 1050) * fallbackZoom);
+            var bmp = new Bitmap(Math.Max(200, w), Math.Max(200, h));
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.Clear(Color.White);
+                g.ScaleTransform((float)fallbackZoom, (float)fallbackZoom);
+                int baseW = landscape ? 1050 : 760;
+                int baseH = landscape ? 760 : 1050;
+                var margin = new Rectangle(40, 40, baseW - 80, baseH - 80);
+                int rowIdx = 0;
+                DrawListPage(g, margin, ref rowIdx);
+            }
+            Image old = picFallback.Image;
+            picFallback.Image = bmp;
+            if (old != null) old.Dispose();
         }
 
         private void BtnPrint_Click(object sender, EventArgs e)
@@ -232,8 +380,11 @@ namespace QLKhamsuckhoe
 
         private void PrintDoc_PrintPage(object sender, PrintPageEventArgs e)
         {
-            Graphics g = e.Graphics;
-            Rectangle margin = e.MarginBounds;
+            e.HasMorePages = DrawListPage(e.Graphics, e.MarginBounds, ref printRowIdx);
+        }
+
+        private bool DrawListPage(Graphics g, Rectangle margin, ref int currentRowIdx)
+        {
             var cols = BuildColumns();
 
             using (var titleFont = new Font("Times New Roman", 14f, FontStyle.Bold))
@@ -281,14 +432,12 @@ namespace QLKhamsuckhoe
                 }
                 y += rowH;
 
-                while (printRowIdx < rows.Count)
+                while (currentRowIdx < rows.Count)
                 {
                     if (y + rowH > margin.Bottom)
-                    {
-                        e.HasMorePages = true;
-                        return;
-                    }
-                    var item = rows[printRowIdx];
+                        return true;
+
+                    var item = rows[currentRowIdx];
                     x = margin.Left;
                     for (int i = 0; i < cols.Count; i++)
                     {
@@ -298,7 +447,7 @@ namespace QLKhamsuckhoe
                         string val = "";
                         StringFormat sf = centerSf;
                         string colName = cols[i];
-                        if (colName == "STT") val = (printRowIdx + 1).ToString();
+                        if (colName == "STT") val = (currentRowIdx + 1).ToString();
                         else if (colName == "Mã ID") val = item.MaId;
                         else if (colName == "Họ và tên") { val = " " + item.HoTen; sf = leftSf; }
                         else if (colName == "Ngày sinh") val = item.NamSinh;
@@ -309,10 +458,10 @@ namespace QLKhamsuckhoe
                         x += colWidths[i];
                     }
                     y += rowH;
-                    printRowIdx++;
+                    currentRowIdx++;
                 }
 
-                e.HasMorePages = false;
+                return false;
             }
         }
     }

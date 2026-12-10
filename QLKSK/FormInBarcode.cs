@@ -134,7 +134,9 @@ namespace QLKhamsuckhoe
                 SelectionMode = DataGridViewSelectionMode.FullRowSelect,
                 MultiSelect = false,
                 RowHeadersVisible = false,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.EnableResizing,
+                ColumnHeadersHeight = 38
             };
             dgvRecent.Columns.Add("Code", "Mã");
             dgvRecent.Columns.Add("Name", "Tên đơn vị");

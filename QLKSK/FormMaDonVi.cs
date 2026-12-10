@@ -105,7 +105,10 @@ namespace QLKhamsuckhoe
                 Font = new Font("Times New Roman", 12.5f, FontStyle.Regular)
             };
             dgvUnits.RowTemplate.Height = 28;
+            dgvUnits.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.EnableResizing;
+            dgvUnits.ColumnHeadersHeight = 40;
             dgvUnits.ColumnHeadersDefaultCellStyle.Font = new Font("Times New Roman", 12f, FontStyle.Bold);
+            dgvUnits.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
             dgvUnits.CellClick += DgvUnits_CellClick;
 
             this.Controls.Add(dgvUnits);

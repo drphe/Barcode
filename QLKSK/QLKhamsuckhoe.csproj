@@ -80,6 +80,7 @@
     <Compile Include="FormLoadExcel.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="ExcelExporter.cs" />
     <Compile Include="FormMaDonVi.cs">
       <SubType>Form</SubType>
     </Compile>

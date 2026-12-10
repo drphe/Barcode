@@ -64,8 +64,12 @@ namespace QLKhamsuckhoe
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
                 RowHeadersVisible = false,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.DisplayedCells
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.DisplayedCells,
+                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.EnableResizing,
+                ColumnHeadersHeight = 40
             };
+            dgvExcel.ColumnHeadersDefaultCellStyle.Font = new Font("Times New Roman", 11.25f, FontStyle.Bold);
+            dgvExcel.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
 
             this.Controls.Add(dgvExcel);
             this.Controls.Add(top);
@@ -224,7 +228,7 @@ namespace QLKhamsuckhoe
                     string unit = GetCell(r, "Đơn vị");
                     if (string.IsNullOrWhiteSpace(unit)) unit = txtDefaultUnit.Text.Trim();
                     string wdate = GetCell(r, "Ngày làm");
-                    string note = GetCell(r, "Ghi chú");
+                    string note = GetCell(r, "Ghi chú", "Lấy mẫu");
 
                     batch.Add(new PatientModel
                     {
