@@ -1,10 +1,10 @@
 [Setup]
-AppName=Cong cu KSK
+AppName=TubeCode
 AppVersion=2.0
-DefaultDirName={autopf}\CongCuKSK
-DefaultGroupName=CongCuKSK
+DefaultDirName={autopf}\TubeCode
+DefaultGroupName=TubeCode
 OutputDir=..\dist
-OutputBaseFilename=CongCuKSK-Setup
+OutputBaseFilename=TubeCode-Setup
 Compression=lzma2
 SolidCompression=yes
 
@@ -18,8 +18,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "bin\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Cong cu KSK"; Filename: "{app}\CongCuKSK.exe"
-Name: "{commondesktop}\Cong cu KSK"; Filename: "{app}\CongCuKSK.exe"; Tasks: desktopicon
+Name: "{group}\TubeCode"; Filename: "{app}\TubeCode.exe"
+Name: "{commondesktop}\TubeCode"; Filename: "{app}\TubeCode.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\CongCuKSK.exe"; Description: "Chay Cong cu KSK ngay"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\TubeCode.exe"; Description: "Chay TubeCode ngay"; Flags: nowait postinstall skipifsilent

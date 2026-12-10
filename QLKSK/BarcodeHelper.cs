@@ -68,7 +68,7 @@ namespace QLKhamsuckhoe
         {
             string cfg = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "CongCuKSK", "printer_name.txt");
+                "TubeCode", "printer_name.txt");
             if (File.Exists(cfg))
                 return File.ReadAllText(cfg, Encoding.UTF8).Trim();
             return "";
@@ -78,7 +78,7 @@ namespace QLKhamsuckhoe
         {
             string dir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "CongCuKSK");
+                "TubeCode");
             Directory.CreateDirectory(dir);
             File.WriteAllText(Path.Combine(dir, "printer_name.txt"), name ?? "", Encoding.UTF8);
         }
@@ -168,7 +168,7 @@ namespace QLKhamsuckhoe
         public static void PrintBatchBarTender(List<BarcodePrintItem> items)
         {
             if (items == null || items.Count == 0) return;
-            string tempDir = Path.Combine(Path.GetTempPath(), "CongCuKSK_Barcode");
+            string tempDir = Path.Combine(Path.GetTempPath(), "TubeCode_Barcode");
             Directory.CreateDirectory(tempDir);
             string csvPath = Path.Combine(tempDir, "barcode_" + items[0].Code + ".csv");
 

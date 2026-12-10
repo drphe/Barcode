@@ -49,15 +49,19 @@ namespace QLKhamsuckhoe
 
         private void BuildUI()
         {
-            this.Text = "Công cụ KSK";
-            this.Size = new Size(1220, 740);
-            this.MinimumSize = new Size(1020, 620);
+            this.Text = "TubeCode";
+            this.Size = new Size(1280, 760);
+            this.MinimumSize = new Size(1120, 650);
             this.StartPosition = FormStartPosition.CenterScreen;
-            this.BackColor = Color.FromArgb(205, 208, 246);
-            this.Font = new Font("Segoe UI", 10f);
+            this.BackColor = SystemColors.Control;
+            this.Font = new Font("Times New Roman", 12f, FontStyle.Regular);
 
-            // 1. Menu trên cùng: File (Load Excel, Thoát) | BarCode (Tạo Barcode, In Barcode)
-            var menu = new MenuStrip();
+            // 1. Menu trên cùng: File (Load Excel, Thoát) | BarCode (In Barcode)
+            var menu = new MenuStrip
+            {
+                BackColor = Color.FromArgb(192, 192, 255),
+                Font = new Font("Times New Roman", 11.25f, FontStyle.Regular)
+            };
             var mFile = new ToolStripMenuItem("File");
             var mLoadExcel = new ToolStripMenuItem("Load Excel...");
             mLoadExcel.Click += MLoadExcel_Click;
@@ -68,28 +72,29 @@ namespace QLKhamsuckhoe
             mFile.DropDownItems.Add(mExit);
 
             var mBarcode = new ToolStripMenuItem("BarCode");
-            var mTaoBarcode = new ToolStripMenuItem("Tạo Barcode");
-            mTaoBarcode.Click += OpenBarcodePopup;
             var mInBarcode = new ToolStripMenuItem("In Barcode");
             mInBarcode.Click += OpenBarcodePopup;
-            mBarcode.DropDownItems.Add(mTaoBarcode);
             mBarcode.DropDownItems.Add(mInBarcode);
+
+            var mMaDonVi = new ToolStripMenuItem("Mã đơn vị");
+            mMaDonVi.Click += OpenMaDonViPopup;
 
             menu.Items.Add(mFile);
             menu.Items.Add(mBarcode);
+            menu.Items.Add(mMaDonVi);
             this.MainMenuStrip = menu;
             this.Controls.Add(menu);
 
-            // 2. Banner tiêu đề
+            // 2. Banner tiêu đề kiểu bản gốc
             var lblBanner = new Label
             {
-                Text = "CÔNG CỤ KSK — KHOA XÉT NGHIỆM",
+                Text = "TUBECODE - KHOA XÉT NGHIỆM",
                 Dock = DockStyle.Top,
-                Height = 38,
+                Height = 46,
                 TextAlign = ContentAlignment.MiddleCenter,
-                Font = new Font("Segoe UI", 16f, FontStyle.Bold),
-                ForeColor = Color.FromArgb(190, 55, 10),
-                BackColor = Color.FromArgb(205, 208, 246)
+                Font = new Font("Times New Roman", 24f, FontStyle.Bold),
+                ForeColor = Color.FromArgb(192, 64, 0),
+                BackColor = Color.FromArgb(192, 192, 255)
             };
             this.Controls.Add(lblBanner);
             lblBanner.BringToFront();
@@ -98,23 +103,23 @@ namespace QLKhamsuckhoe
             var topContainer = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 225,
-                Padding = new Padding(8, 2, 8, 4)
+                Height = 250,
+                Padding = new Padding(8, 4, 8, 4)
             };
 
             var grpInfo = new GroupBox
             {
                 Text = "Thông tin",
                 Dock = DockStyle.Fill,
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
+                Font = new Font("Times New Roman", 12f, FontStyle.Bold)
             };
 
             var grpSearch = new GroupBox
             {
                 Text = "Tìm kiếm",
                 Dock = DockStyle.Right,
-                Width = 310,
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
+                Width = 330,
+                Font = new Font("Times New Roman", 12f, FontStyle.Bold)
             };
 
             BuildInfoGroup(grpInfo);
@@ -131,7 +136,7 @@ namespace QLKhamsuckhoe
                 Text = "Danh sách",
                 Dock = DockStyle.Fill,
                 Padding = new Padding(6),
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
+                Font = new Font("Times New Roman", 12f, FontStyle.Bold)
             };
 
             dgvDanhSach = new DataGridView
@@ -144,9 +149,11 @@ namespace QLKhamsuckhoe
                 MultiSelect = false,
                 RowHeadersVisible = false,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                BackgroundColor = Color.FromArgb(0, 120, 120),
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Regular)
+                BackgroundColor = SystemColors.Window,
+                Font = new Font("Times New Roman", 13.5f, FontStyle.Regular)
             };
+            dgvDanhSach.RowTemplate.Height = 30;
+            dgvDanhSach.ColumnHeadersDefaultCellStyle.Font = new Font("Times New Roman", 12f, FontStyle.Bold);
             dgvDanhSach.CellClick += DgvDanhSach_CellClick;
             grpList.Controls.Add(dgvDanhSach);
 
@@ -159,8 +166,8 @@ namespace QLKhamsuckhoe
             return new TextBox
             {
                 Location = new Point(x, y),
-                Size = new Size(w, 25),
-                Font = new Font("Segoe UI", 10f, FontStyle.Regular)
+                Width = w,
+                Font = new Font("Times New Roman", 13.5f, FontStyle.Regular)
             };
         }
 
@@ -171,16 +178,17 @@ namespace QLKhamsuckhoe
                 Text = text,
                 Location = new Point(x, y + 3),
                 AutoSize = true,
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Regular)
+                Font = new Font("Times New Roman", 13.5f, FontStyle.Regular)
             };
         }
 
         private void BuildInfoGroup(GroupBox grp)
         {
             // Hàng 1: STT | Nút Refresh | Tên (Quét QR CCCD) | Năm sinh
-            int y1 = 26;
+            int y1 = 30;
             grp.Controls.Add(MakeLabel("STT:", 12, y1));
-            txtStt = MakeInput(52, y1, 125);
+            txtStt = MakeInput(58, y1, 130);
+            txtStt.TextChanged += (s, e) => AutoFillUnitFromId(txtStt.Text);
             txtStt.KeyDown += (s, e) =>
             {
                 if (e.KeyCode == Keys.Enter)
@@ -193,77 +201,84 @@ namespace QLKhamsuckhoe
 
             btnRefresh = new Button
             {
-                Text = "🔄",
-                Location = new Point(182, y1 - 1),
-                Size = new Size(34, 27),
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Regular)
+                Text = "↻",
+                Location = new Point(194, y1 - 1),
+                Size = new Size(36, 30),
+                Font = new Font("Times New Roman", 13f, FontStyle.Bold),
+                UseVisualStyleBackColor = true
             };
             btnRefresh.Click += (s, e) => ClearForm();
             grp.Controls.Add(btnRefresh);
 
-            grp.Controls.Add(MakeLabel("Tên:", 228, y1));
-            txtTen = MakeInput(268, y1, 310);
+            grp.Controls.Add(MakeLabel("Tên:", 242, y1));
+            txtTen = MakeInput(288, y1, 330);
             txtTen.KeyDown += TxtTen_KeyDown;
             grp.Controls.Add(txtTen);
 
-            grp.Controls.Add(MakeLabel("Năm sinh:", 592, y1));
-            txtNamSinh = MakeInput(668, y1, 145);
+            grp.Controls.Add(MakeLabel("Năm sinh:", 632, y1));
+            txtNamSinh = MakeInput(720, y1, 165);
             grp.Controls.Add(txtNamSinh);
 
             // Hàng 2: Giới tính | Căn cước | Địa chỉ | Đơn vị
-            int y2 = 64;
+            int y2 = 74;
             grp.Controls.Add(MakeLabel("Giới tính:", 12, y2));
             cboGioiTinh = new ComboBox
             {
-                Location = new Point(82, y2),
-                Size = new Size(95, 26),
+                Location = new Point(98, y2),
+                Width = 90,
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Regular)
+                Font = new Font("Times New Roman", 13.5f, FontStyle.Regular)
             };
             cboGioiTinh.Items.AddRange(new object[] { "Nam", "Nữ" });
             cboGioiTinh.SelectedIndex = 0;
             grp.Controls.Add(cboGioiTinh);
 
-            grp.Controls.Add(MakeLabel("Căn cước:", 190, y2));
-            txtCccd = MakeInput(268, y2, 145);
+            grp.Controls.Add(MakeLabel("Căn cước:", 200, y2));
+            txtCccd = MakeInput(288, y2, 160);
             grp.Controls.Add(txtCccd);
 
-            grp.Controls.Add(MakeLabel("Địa chỉ:", 425, y2));
-            txtDiaChi = MakeInput(485, y2, 165);
+            grp.Controls.Add(MakeLabel("Địa chỉ:", 460, y2));
+            txtDiaChi = MakeInput(532, y2, 170);
             grp.Controls.Add(txtDiaChi);
 
-            grp.Controls.Add(MakeLabel("Đơn vị:", 662, y2));
-            txtDonVi = MakeInput(720, y2, 140);
+            grp.Controls.Add(MakeLabel("Đơn vị:", 714, y2));
+            txtDonVi = MakeInput(782, y2, 130);
             grp.Controls.Add(txtDonVi);
 
             // Hàng 3: Các nút chức năng (Thêm, Sửa, Xóa, Xuất Excel, In danh sách)
-            int y3 = 108;
-            var btnFont = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-            btnThem = new Button { Text = "➕ Thêm", Location = new Point(12, y3), Size = new Size(105, 34), Font = btnFont };
+            int y3 = 122;
+            var btnFont = new Font("Times New Roman", 12f, FontStyle.Bold);
+            btnThem = new Button { Text = "Thêm", Location = new Point(12, y3), Size = new Size(105, 36), Font = btnFont, UseVisualStyleBackColor = true };
             btnThem.Click += BtnThem_Click;
 
-            btnSua = new Button { Text = "✏ Sửa", Location = new Point(126, y3), Size = new Size(100, 34), Font = btnFont, Enabled = false };
+            btnSua = new Button { Text = "Sửa", Location = new Point(126, y3), Size = new Size(100, 36), Font = btnFont, Enabled = false, UseVisualStyleBackColor = true };
             btnSua.Click += BtnSua_Click;
 
-            btnXoa = new Button { Text = "🗑 Xóa", Location = new Point(235, y3), Size = new Size(100, 34), Font = btnFont, Enabled = false };
+            btnXoa = new Button { Text = "Xóa", Location = new Point(235, y3), Size = new Size(100, 36), Font = btnFont, Enabled = false, UseVisualStyleBackColor = true };
             btnXoa.Click += BtnXoa_Click;
 
-            btnXuatExcel = new Button { Text = "📊 Xuất Excel", Location = new Point(344, y3), Size = new Size(125, 34), Font = btnFont };
+            btnXuatExcel = new Button { Text = "Xuất Excel", Location = new Point(344, y3), Size = new Size(125, 36), Font = btnFont, UseVisualStyleBackColor = true };
             btnXuatExcel.Click += BtnXuatExcel_Click;
 
             btnInDanhSach = new Button
             {
-                Text = "🖨 In danh sách",
+                Text = "In danh sách",
                 Location = new Point(478, y3),
-                Size = new Size(140, 34),
+                Size = new Size(135, 36),
                 Font = btnFont,
-                BackColor = Color.FromArgb(40, 120, 200),
-                ForeColor = Color.White
+                UseVisualStyleBackColor = true
             };
             btnInDanhSach.Click += (s, e) =>
             {
-                using (var dlg = new FormInDanhSach(dgvDanhSach))
-                    dlg.ShowDialog(this);
+                try
+                {
+                    using (var dlg = new FormInDanhSach(dgvDanhSach))
+                        dlg.ShowDialog(this);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Lỗi mở xem trước in danh sách: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             };
 
             grp.Controls.Add(btnThem);
@@ -273,34 +288,35 @@ namespace QLKhamsuckhoe
             grp.Controls.Add(btnInDanhSach);
 
             // Hàng 4: Checkbox tăng ID & mã ID bắt đầu cùng khung Thông tin
-            int y4 = 158;
+            int y4 = 176;
             chkAutoId = new CheckBox
             {
                 Text = "Tự động tăng ID & in 4 barcode",
-                Location = new Point(14, y4 + 3),
+                Location = new Point(14, y4 + 4),
                 AutoSize = true,
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-                ForeColor = Color.DarkBlue
+                Font = new Font("Times New Roman", 12f, FontStyle.Bold)
             };
             chkAutoId.CheckedChanged += ChkAutoId_CheckedChanged;
             grp.Controls.Add(chkAutoId);
 
-            grp.Controls.Add(MakeLabel("Mã ID bắt đầu:", 245, y4));
-            txtAutoStartId = MakeInput(348, y4, 105);
+            grp.Controls.Add(MakeLabel("Mã ID bắt đầu:", 265, y4));
+            txtAutoStartId = MakeInput(392, y4, 100);
             txtAutoStartId.Text = "100001";
             txtAutoStartId.TextChanged += (s, e) =>
             {
+                string val = txtAutoStartId.Text.Trim();
                 if (chkAutoId.Checked)
-                    txtStt.Text = txtAutoStartId.Text.Trim();
+                    txtStt.Text = val;
+                AutoFillUnitFromId(val);
             };
             grp.Controls.Add(txtAutoStartId);
 
             cboPrintMode = new ComboBox
             {
-                Location = new Point(465, y4),
-                Size = new Size(190, 26),
+                Location = new Point(502, y4),
+                Width = 205,
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Regular)
+                Font = new Font("Times New Roman", 12f, FontStyle.Regular)
             };
             cboPrintMode.Items.Add("Máy in phổ thông (4 tem)");
             cboPrintMode.Items.Add("BarTender (.btw - 4 tem)");
@@ -310,84 +326,69 @@ namespace QLKhamsuckhoe
             btnPickPrinter = new Button
             {
                 Text = string.IsNullOrEmpty(selectedPrinterName) ? "Chọn máy in..." : "Máy in: " + selectedPrinterName,
-                Location = new Point(665, y4 - 1),
-                Size = new Size(195, 28),
-                Font = new Font("Segoe UI", 9f, FontStyle.Regular)
+                Location = new Point(716, y4 - 1),
+                Size = new Size(196, 31),
+                Font = new Font("Times New Roman", 11.25f, FontStyle.Regular),
+                UseVisualStyleBackColor = true
             };
-            btnPickPrinter.Click += BtnPickPrinter_Click;
+            btnPickPrinter.Click += (s, e) =>
+            {
+                using (var dlg = new PrintDialog())
+                {
+                    if (dlg.ShowDialog(this) == DialogResult.OK)
+                    {
+                        selectedPrinterName = dlg.PrinterSettings.PrinterName;
+                        BarcodeHelper.SavePrinterName(selectedPrinterName);
+                        btnPickPrinter.Text = "Máy in: " + selectedPrinterName;
+                    }
+                }
+            };
             grp.Controls.Add(btnPickPrinter);
         }
 
         private void BuildSearchGroup(GroupBox grp)
         {
-            grp.Controls.Add(MakeLabel("Từ ngày:", 14, 28));
-            dtTuNgay = new DateTimePicker
-            {
-                Location = new Point(88, 25),
-                Size = new Size(200, 25),
-                Format = DateTimePickerFormat.Custom,
-                CustomFormat = "dd/MM/yyyy",
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Regular)
-            };
+            var lblFont = new Font("Times New Roman", 12.5f, FontStyle.Regular);
+            grp.Controls.Add(new Label { Text = "Từ ngày:", Location = new Point(14, 34), AutoSize = true, Font = lblFont });
+            dtTuNgay = new DateTimePicker { Location = new Point(108, 30), Width = 205, Format = DateTimePickerFormat.Short, Font = lblFont };
             grp.Controls.Add(dtTuNgay);
 
-            grp.Controls.Add(MakeLabel("Đến ngày:", 14, 64));
-            dtDenNgay = new DateTimePicker
-            {
-                Location = new Point(88, 61),
-                Size = new Size(200, 25),
-                Format = DateTimePickerFormat.Custom,
-                CustomFormat = "dd/MM/yyyy",
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Regular)
-            };
+            grp.Controls.Add(new Label { Text = "Đến ngày:", Location = new Point(14, 72), AutoSize = true, Font = lblFont });
+            dtDenNgay = new DateTimePicker { Location = new Point(108, 68), Width = 205, Format = DateTimePickerFormat.Short, Font = lblFont };
             grp.Controls.Add(dtDenNgay);
 
-            grp.Controls.Add(MakeLabel("Từ khóa:", 14, 100));
-            txtTimKiem = MakeInput(88, 97, 200);
+            grp.Controls.Add(new Label { Text = "Từ khóa:", Location = new Point(14, 110), AutoSize = true, Font = lblFont });
+            txtTimKiem = new TextBox { Location = new Point(108, 106), Width = 205, Font = lblFont };
             txtTimKiem.KeyDown += (s, e) =>
             {
-                if (e.KeyCode == Keys.Enter) LoadTable();
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    LoadTable();
+                }
             };
             grp.Controls.Add(txtTimKiem);
 
             btnTimKiem = new Button
             {
-                Text = "🔍 Tìm kiếm",
-                Location = new Point(88, 136),
-                Size = new Size(120, 32),
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
+                Text = "Tìm kiếm",
+                Location = new Point(14, 150),
+                Size = new Size(135, 36),
+                Font = new Font("Times New Roman", 12f, FontStyle.Bold),
+                UseVisualStyleBackColor = true
             };
             btnTimKiem.Click += (s, e) => LoadTable();
             grp.Controls.Add(btnTimKiem);
 
             lblTong = new Label
             {
-                Text = "Tổng: 0 BN",
-                Location = new Point(218, 143),
+                Text = "Tổng số: 0",
+                Location = new Point(165, 158),
                 AutoSize = true,
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
-                ForeColor = Color.DarkBlue
+                Font = new Font("Times New Roman", 12.5f, FontStyle.Bold),
+                ForeColor = Color.DarkRed
             };
             grp.Controls.Add(lblTong);
-        }
-
-        private void ClearForm()
-        {
-            editingId = null;
-            if (!chkAutoId.Checked)
-                txtStt.Clear();
-            txtTen.Clear();
-            txtNamSinh.Clear();
-            cboGioiTinh.SelectedIndex = 0;
-            txtCccd.Clear();
-            txtDiaChi.Clear();
-            btnThem.Text = "➕ Thêm";
-            btnSua.Enabled = false;
-            btnXoa.Enabled = false;
-            if (chkAutoId.Checked)
-                txtTen.Focus();
-            else
-                txtStt.Focus();
         }
 
         private void ChkAutoId_CheckedChanged(object sender, EventArgs e)
@@ -395,148 +396,156 @@ namespace QLKhamsuckhoe
             if (chkAutoId.Checked)
             {
                 txtStt.Text = txtAutoStartId.Text.Trim();
-                txtStt.ReadOnly = true;
+                AutoFillUnitFromId(txtStt.Text);
                 txtTen.Focus();
             }
-            else
-            {
-                txtStt.ReadOnly = false;
-                txtStt.Focus();
-            }
         }
 
-        private void BtnPickPrinter_Click(object sender, EventArgs e)
+        private void AutoFillUnitFromId(string id)
         {
-            using (var dlg = new PrintDialog())
-            {
-                if (!string.IsNullOrEmpty(selectedPrinterName))
-                    dlg.PrinterSettings.PrinterName = selectedPrinterName;
-                if (dlg.ShowDialog() == DialogResult.OK)
-                {
-                    selectedPrinterName = dlg.PrinterSettings.PrinterName;
-                    BarcodeHelper.SavePrinterName(selectedPrinterName);
-                    btnPickPrinter.Text = "Máy in: " + selectedPrinterName;
-                }
-            }
+            string trimmed = (id ?? "").Trim();
+            if (trimmed.Length < 3) return;
+            string prefix = trimmed.Substring(0, 3);
+            string unitName = DatabaseHelper.GetUnitNameByCode(prefix);
+            if (!string.IsNullOrEmpty(unitName))
+                txtDonVi.Text = unitName;
         }
 
-        // Quét QR CCCD ngay khi con trỏ ở ô Tên
         private void TxtTen_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode != Keys.Enter) return;
-            string raw = txtTen.Text.Trim();
-            if (!raw.Contains("|")) return;
-
             e.SuppressKeyPress = true;
-            string[] parts = raw.Split('|');
-            if (parts.Length < 5 || string.IsNullOrWhiteSpace(parts[0]) || string.IsNullOrWhiteSpace(parts[2]))
+            string raw = txtTen.Text.Trim();
+            if (string.IsNullOrEmpty(raw)) return;
+
+            if (raw.Contains("|"))
             {
-                MessageBox.Show("QR CCCD không hợp lệ!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtTen.Clear();
-                txtTen.Focus();
-                return;
-            }
-
-            txtCccd.Text = parts[0].Trim();
-            txtTen.Text = parts[2].Trim();
-
-            string dobRaw = parts[3].Trim();
-            if (dobRaw.Length == 8)
-                txtNamSinh.Text = dobRaw.Substring(0, 2) + "/" + dobRaw.Substring(2, 2) + "/" + dobRaw.Substring(4, 4);
-            else
-                txtNamSinh.Text = dobRaw;
-
-            string g = parts[4].Trim().ToLower();
-            cboGioiTinh.SelectedIndex = (g == "nữ" || g == "nu" || g == "2" || g == "f") ? 1 : 0;
-
-            if (parts.Length > 5 && !string.IsNullOrWhiteSpace(parts[5]))
-                txtDiaChi.Text = parts[5].Trim();
-
-            if (chkAutoId.Checked)
-            {
-                string currentId = txtAutoStartId.Text.Trim();
-                txtStt.Text = currentId;
-                if (SaveCurrentPatient(false))
-                {
-                    try
-                    {
-                        if (cboPrintMode.SelectedIndex == 1)
-                            BarcodeHelper.Print4LabelsBarTender(currentId, txtTen.Text.Trim());
-                        else
-                            BarcodeHelper.Print4LabelsWindows(currentId, txtTen.Text.Trim(), selectedPrinterName);
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show("Đã lưu BN nhưng lỗi in barcode: " + ex.Message, "Cảnh báo in", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    }
-
-                    long nextNum;
-                    if (long.TryParse(currentId, out nextNum))
-                    {
-                        string nextStr = (nextNum + 1).ToString().PadLeft(currentId.Length, '0');
-                        txtAutoStartId.Text = nextStr;
-                        txtStt.Text = nextStr;
-                    }
-                    ClearForm();
-                    LoadTable();
-                }
-            }
-            else if (!string.IsNullOrWhiteSpace(txtStt.Text))
-            {
-                if (SaveCurrentPatient(false))
-                {
-                    ClearForm();
-                    LoadTable();
-                }
+                ParseCccdAndFill(raw);
             }
         }
 
-        private bool SaveCurrentPatient(bool isUpdate)
+        private void ParseCccdAndFill(string raw)
+        {
+            string[] parts = raw.Split('|');
+            if (parts.Length < 6) return;
+
+            string cccd = parts[0].Trim();
+            string hoTen = parts[2].Trim();
+            string dobRaw = parts[3].Trim();
+            string gioi = parts[4].Trim();
+            string diaChi = parts[5].Trim();
+
+            string dobFmt = dobRaw;
+            if (dobRaw.Length == 8)
+                dobFmt = dobRaw.Substring(0, 2) + "/" + dobRaw.Substring(2, 2) + "/" + dobRaw.Substring(4, 4);
+
+            txtTen.Text = hoTen;
+            txtNamSinh.Text = dobFmt;
+            txtCccd.Text = cccd;
+            txtDiaChi.Text = diaChi;
+            cboGioiTinh.SelectedItem = gioi.ToLower().Contains("nữ") ? "Nữ" : "Nam";
+
+            if (chkAutoId.Checked)
+            {
+                if (string.IsNullOrWhiteSpace(txtStt.Text))
+                    txtStt.Text = txtAutoStartId.Text.Trim();
+
+                SaveCurrentPatientAndPrintIfAuto();
+            }
+            else
+            {
+                txtDonVi.Focus();
+            }
+        }
+
+        private void BtnThem_Click(object sender, EventArgs e)
+        {
+            SaveCurrentPatientAndPrintIfAuto();
+        }
+
+        private void SaveCurrentPatientAndPrintIfAuto()
         {
             string stt = txtStt.Text.Trim();
-            string name = txtTen.Text.Trim();
-            if (string.IsNullOrEmpty(stt) || string.IsNullOrEmpty(name))
+            string ten = txtTen.Text.Trim();
+            string cccd = txtCccd.Text.Trim();
+
+            if (string.IsNullOrEmpty(stt) || string.IsNullOrEmpty(ten))
             {
-                MessageBox.Show("Vui lòng nhập đủ STT và Tên bệnh nhân.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
+                MessageBox.Show("Vui lòng nhập đầy đủ STT (Mã ID) và Tên bệnh nhân.", "Thiếu thông tin",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
 
-            if (!isUpdate && DatabaseHelper.ExistsSttOrCccd(stt, txtCccd.Text.Trim()))
+            if (editingId == null && DatabaseHelper.ExistsSttOrCccd(stt, cccd))
             {
-                MessageBox.Show("Mã STT hoặc Số CCCD này đã tồn tại trong CSDL!", "Trùng dữ liệu", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
+                MessageBox.Show("Mã STT hoặc Số CCCD đã tồn tại trong cơ sở dữ liệu.", "Trùng dữ liệu",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
 
             var model = new PatientModel
             {
                 Id = editingId ?? 0,
                 Stt = stt,
-                FullName = name,
+                FullName = ten,
                 Dob = txtNamSinh.Text.Trim(),
                 Gender = cboGioiTinh.SelectedItem?.ToString() ?? "Nam",
-                IdCard = txtCccd.Text.Trim(),
+                IdCard = cccd,
                 Address = txtDiaChi.Text.Trim(),
                 UnitName = txtDonVi.Text.Trim(),
                 WorkDate = DateTime.Now.ToString("yyyy-MM-dd"),
                 Note = ""
             };
 
-            if (isUpdate && editingId.HasValue)
+            if (editingId != null)
+            {
                 DatabaseHelper.UpdatePatient(model);
+                editingId = null;
+                LoadTable();
+                ClearForm();
+                return;
+            }
+
+            DatabaseHelper.InsertPatient(model);
+            LoadTable();
+
+            if (chkAutoId.Checked)
+            {
+                bool useBarTender = cboPrintMode.SelectedIndex == 1;
+                try
+                {
+                    BarcodeHelper.PrintPatientBarcodes(
+                        model.Stt,
+                        model.FullName,
+                        model.Dob,
+                        4,
+                        useBarTender,
+                        selectedPrinterName);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Đã lưu bệnh nhân nhưng lỗi in barcode: " + ex.Message,
+                        "Lỗi in", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+
+                string nextId = IncrementIdString(stt);
+                txtAutoStartId.Text = nextId;
+                ClearForm();
+                txtStt.Text = nextId;
+                txtTen.Focus();
+            }
             else
-                DatabaseHelper.InsertPatient(model);
-
-            return true;
-        }
-
-        private void BtnThem_Click(object sender, EventArgs e)
-        {
-            bool isUpdate = editingId.HasValue;
-            if (SaveCurrentPatient(isUpdate))
             {
                 ClearForm();
-                LoadTable();
             }
+        }
+
+        private static string IncrementIdString(string current)
+        {
+            long val;
+            if (long.TryParse(current, out val))
+                return (val + 1).ToString().PadLeft(current.Length, '0');
+            return current;
         }
 
         private void BtnSua_Click(object sender, EventArgs e)
@@ -551,11 +560,12 @@ namespace QLKhamsuckhoe
             txtTen.Text = r.Cells["full_name"].Value?.ToString() ?? "";
             txtNamSinh.Text = r.Cells["dob"].Value?.ToString() ?? "";
             string g = r.Cells["gender"].Value?.ToString() ?? "Nam";
-            cboGioiTinh.SelectedIndex = g == "Nữ" ? 1 : 0;
+            cboGioiTinh.SelectedItem = g == "Nữ" ? "Nữ" : "Nam";
             txtCccd.Text = r.Cells["id_card"].Value?.ToString() ?? "";
             txtDiaChi.Text = r.Cells["address"].Value?.ToString() ?? "";
             txtDonVi.Text = r.Cells["unit_name"].Value?.ToString() ?? "";
-            btnThem.Text = "💾 Lưu";
+
+            btnThem.Text = "Lưu sửa";
             txtTen.Focus();
         }
 
@@ -585,24 +595,38 @@ namespace QLKhamsuckhoe
         {
             DataTable dt = DatabaseHelper.SearchPatients(dtTuNgay.Value.Date, dtDenNgay.Value.Date, txtTimKiem.Text);
             dgvDanhSach.DataSource = dt;
-
             if (dgvDanhSach.Columns.Contains("id")) dgvDanhSach.Columns["id"].Visible = false;
             if (dgvDanhSach.Columns.Contains("stt")) dgvDanhSach.Columns["stt"].HeaderText = "STT";
             if (dgvDanhSach.Columns.Contains("full_name")) dgvDanhSach.Columns["full_name"].HeaderText = "Họ và tên";
-            if (dgvDanhSach.Columns.Contains("dob")) dgvDanhSach.Columns["dob"].HeaderText = "Năm sinh";
+            if (dgvDanhSach.Columns.Contains("dob")) dgvDanhSach.Columns["dob"].HeaderText = "Ngày sinh";
             if (dgvDanhSach.Columns.Contains("gender")) dgvDanhSach.Columns["gender"].HeaderText = "Giới tính";
             if (dgvDanhSach.Columns.Contains("id_card")) dgvDanhSach.Columns["id_card"].HeaderText = "Số CCCD";
-            if (dgvDanhSach.Columns.Contains("address")) dgvDanhSach.Columns["address"].HeaderText = "Nơi cư trú";
+            if (dgvDanhSach.Columns.Contains("address")) dgvDanhSach.Columns["address"].HeaderText = "Địa chỉ";
             if (dgvDanhSach.Columns.Contains("unit_name")) dgvDanhSach.Columns["unit_name"].HeaderText = "Đơn vị";
             if (dgvDanhSach.Columns.Contains("work_date")) dgvDanhSach.Columns["work_date"].HeaderText = "Ngày làm";
             if (dgvDanhSach.Columns.Contains("note")) dgvDanhSach.Columns["note"].HeaderText = "Ghi chú";
 
-            lblTong.Text = "Tổng: " + dt.Rows.Count + " BN";
+            lblTong.Text = "Tổng số: " + dt.Rows.Count;
+        }
+
+        private void ClearForm()
+        {
+            editingId = null;
+            btnThem.Text = "Thêm";
+            txtStt.Text = chkAutoId != null && chkAutoId.Checked ? txtAutoStartId.Text.Trim() : "";
+            txtTen.Text = "";
+            txtNamSinh.Text = "";
+            txtCccd.Text = "";
+            txtDiaChi.Text = "";
+            cboGioiTinh.SelectedIndex = 0;
+            btnSua.Enabled = false;
+            btnXoa.Enabled = false;
+            txtTen.Focus();
         }
 
         private void MLoadExcel_Click(object sender, EventArgs e)
         {
-            using (var ofd = new OpenFileDialog { Filter = "Excel Files|*.xlsx;*.xls", Title = "Chọn file Excel danh sách bệnh nhân" })
+            using (var ofd = new OpenFileDialog { Filter = "Excel Files|*.xlsx;*.xls;*.csv", Title = "Chọn file Excel danh sách bệnh nhân" })
             {
                 if (ofd.ShowDialog(this) == DialogResult.OK)
                 {
@@ -628,43 +652,56 @@ namespace QLKhamsuckhoe
                 dlg.ShowDialog(this);
         }
 
+        private void OpenMaDonViPopup(object sender, EventArgs e)
+        {
+            using (var dlg = new FormMaDonVi())
+                dlg.ShowDialog(this);
+            AutoFillUnitFromId(txtStt.Text);
+        }
+
         private void BtnXuatExcel_Click(object sender, EventArgs e)
         {
-            using (var sfd = new SaveFileDialog { Filter = "Excel (*.xlsx)|*.xlsx|Excel 2003 (*.xls)|*.xls", FileName = "DanhSachKSK.xlsx" })
+            if (dgvDanhSach.Rows.Count == 0)
             {
-                if (sfd.ShowDialog(this) != DialogResult.OK) return;
-                try
+                MessageBox.Show("Không có dữ liệu để xuất.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            using (var sfd = new SaveFileDialog
+            {
+                Filter = "CSV (Excel)|*.csv",
+                FileName = "DanhSach_KSK_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".csv"
+            })
+            {
+                if (sfd.ShowDialog(this) == DialogResult.OK)
                 {
-                    var excelApp = new Microsoft.Office.Interop.Excel.Application();
-                    excelApp.Workbooks.Add(Type.Missing);
-                    int colIdx = 1;
-                    for (int j = 0; j < dgvDanhSach.Columns.Count; j++)
+                    using (var sw = new StreamWriter(sfd.FileName, false, System.Text.Encoding.UTF8))
                     {
-                        if (!dgvDanhSach.Columns[j].Visible) continue;
-                        excelApp.Cells[1, colIdx] = dgvDanhSach.Columns[j].HeaderText;
-                        excelApp.Cells[1, colIdx].Font.Bold = true;
-                        colIdx++;
-                    }
-                    for (int i = 0; i < dgvDanhSach.Rows.Count; i++)
-                    {
-                        colIdx = 1;
-                        for (int j = 0; j < dgvDanhSach.Columns.Count; j++)
+                        sw.WriteLine("STT,Ho va ten,Ngay sinh,Gioi tinh,So CCCD,Dia chi,Don vi,Ngay lam,Ghi chu");
+                        foreach (DataGridViewRow r in dgvDanhSach.Rows)
                         {
-                            if (!dgvDanhSach.Columns[j].Visible) continue;
-                            excelApp.Cells[i + 2, colIdx] = dgvDanhSach.Rows[i].Cells[j].Value?.ToString() ?? "";
-                            colIdx++;
+                            if (r.IsNewRow) continue;
+                            sw.WriteLine(string.Join(",",
+                                CsvEsc(r.Cells["stt"].Value),
+                                CsvEsc(r.Cells["full_name"].Value),
+                                CsvEsc(r.Cells["dob"].Value),
+                                CsvEsc(r.Cells["gender"].Value),
+                                CsvEsc(r.Cells["id_card"].Value),
+                                CsvEsc(r.Cells["address"].Value),
+                                CsvEsc(r.Cells["unit_name"].Value),
+                                CsvEsc(r.Cells["work_date"].Value),
+                                CsvEsc(r.Cells["note"].Value)
+                            ));
                         }
                     }
-                    excelApp.ActiveWorkbook.SaveCopyAs(sfd.FileName);
-                    excelApp.ActiveWorkbook.Saved = true;
-                    excelApp.Quit();
-                    MessageBox.Show("Xuất Excel thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Lỗi xuất Excel: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("Đã xuất file: " + sfd.FileName, "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
+        }
+
+        private static string CsvEsc(object v)
+        {
+            string s = v == null || v == DBNull.Value ? "" : v.ToString();
+            return "\"" + s.Replace("\"", "\"\"") + "\"";
         }
     }
 }

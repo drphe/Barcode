@@ -29,7 +29,7 @@ namespace QLKhamsuckhoe
             {
                 string dir = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "CongCuKSK");
+                    "TubeCode");
                 Directory.CreateDirectory(dir);
                 return Path.Combine(dir, "data.db");
             }
@@ -95,6 +95,47 @@ namespace QLKhamsuckhoe
                 System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out dt))
                 return dt.ToString("dd/MM/yyyy");
             return iso.Trim();
+        }
+
+        public static void InsertPatientsBatch(List<PatientModel> items)
+        {
+            if (items == null || items.Count == 0) return;
+            using (var conn = OpenConn())
+            using (var tx = conn.BeginTransaction())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = @"
+                    INSERT INTO patients (stt, full_name, dob, gender, id_card, address, unit_name, work_date, note, created_at)
+                    VALUES (@stt, @name, @dob, @gender, @cccd, @addr, @unit, @wdate, @note, @created)";
+                var pStt = cmd.Parameters.Add("@stt", DbType.String);
+                var pName = cmd.Parameters.Add("@name", DbType.String);
+                var pDob = cmd.Parameters.Add("@dob", DbType.String);
+                var pGender = cmd.Parameters.Add("@gender", DbType.String);
+                var pCccd = cmd.Parameters.Add("@cccd", DbType.String);
+                var pAddr = cmd.Parameters.Add("@addr", DbType.String);
+                var pUnit = cmd.Parameters.Add("@unit", DbType.String);
+                var pWdate = cmd.Parameters.Add("@wdate", DbType.String);
+                var pNote = cmd.Parameters.Add("@note", DbType.String);
+                var pCreated = cmd.Parameters.Add("@created", DbType.String);
+                string nowStr = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+
+                foreach (var p in items)
+                {
+                    pStt.Value = p.Stt ?? "";
+                    pName.Value = p.FullName ?? "";
+                    pDob.Value = ToIsoDate(p.Dob);
+                    pGender.Value = p.Gender ?? "";
+                    pCccd.Value = p.IdCard ?? "";
+                    pAddr.Value = p.Address ?? "";
+                    pUnit.Value = p.UnitName ?? "";
+                    pWdate.Value = string.IsNullOrWhiteSpace(p.WorkDate) ? DateTime.Now.ToString("yyyy-MM-dd") : ToIsoDate(p.WorkDate);
+                    pNote.Value = p.Note ?? "";
+                    pCreated.Value = nowStr;
+                    cmd.ExecuteNonQuery();
+                }
+                tx.Commit();
+            }
         }
 
         public static void InsertPatient(PatientModel p)
@@ -202,6 +243,76 @@ namespace QLKhamsuckhoe
                 row["work_date"] = ToDisplayDate(row["work_date"]?.ToString());
             }
             return dt;
+        }
+
+        public static DataTable SearchUnits(string keyword)
+        {
+            string kw = "%" + (keyword ?? "").Trim() + "%";
+            var dt = new DataTable();
+            using (var conn = OpenConn())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = @"
+                    SELECT sid, code, name, last_serial, last_printed_at
+                    FROM units
+                    WHERE (@kw = '%%' OR code LIKE @kw OR name LIKE @kw)
+                    ORDER BY code ASC";
+                cmd.Parameters.AddWithValue("@kw", kw);
+                using (var adapter = new SQLiteDataAdapter(cmd))
+                {
+                    adapter.Fill(dt);
+                }
+            }
+            return dt;
+        }
+
+        public static void InsertUnit(string code, string name)
+        {
+            using (var conn = OpenConn())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "INSERT INTO units (code, name, last_serial) VALUES (@code, @name, 0)";
+                cmd.Parameters.AddWithValue("@code", code.Trim());
+                cmd.Parameters.AddWithValue("@name", name.Trim());
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        public static void UpdateUnit(long sid, string code, string name)
+        {
+            using (var conn = OpenConn())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "UPDATE units SET code=@code, name=@name WHERE sid=@sid";
+                cmd.Parameters.AddWithValue("@code", code.Trim());
+                cmd.Parameters.AddWithValue("@name", name.Trim());
+                cmd.Parameters.AddWithValue("@sid", sid);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        public static void DeleteUnit(long sid)
+        {
+            using (var conn = OpenConn())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "DELETE FROM units WHERE sid=@sid";
+                cmd.Parameters.AddWithValue("@sid", sid);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        public static string GetUnitNameByCode(string code3)
+        {
+            if (string.IsNullOrWhiteSpace(code3)) return null;
+            using (var conn = OpenConn())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "SELECT name FROM units WHERE code = @code LIMIT 1";
+                cmd.Parameters.AddWithValue("@code", code3.Trim());
+                object res = cmd.ExecuteScalar();
+                return res == null || res == DBNull.Value ? null : res.ToString();
+            }
         }
     }
 }

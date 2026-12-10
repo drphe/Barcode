@@ -195,7 +195,7 @@ namespace QLKhamsuckhoe
 
         private string UnitsFilePath()
         {
-            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CongCuKSK");
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TubeCode");
             Directory.CreateDirectory(dir);
             return Path.Combine(dir, "units_history.tsv");
         }

@@ -18,6 +18,8 @@ namespace QLKhamsuckhoe
         }
 
         private readonly List<RowItem> rows = new List<RowItem>();
+        private string defaultUnitName = "ĐƠN VỊ KHÁM SỨC KHỎE";
+
         private TextBox txtDonVi;
         private TextBox txtNgay;
         private Label lblSoLuong;
@@ -38,7 +40,14 @@ namespace QLKhamsuckhoe
         {
             LoadRowsFromGrid(dgv);
             BuildUI();
-            RefreshPreview();
+            this.Shown += (s, e) => RefreshPreview();
+        }
+
+        private static string SafeCell(DataGridView dgv, DataGridViewRow r, string colName)
+        {
+            if (dgv == null || r == null || !dgv.Columns.Contains(colName)) return "";
+            object val = r.Cells[colName].Value;
+            return val == null || val == DBNull.Value ? "" : val.ToString().Trim();
         }
 
         private void LoadRowsFromGrid(DataGridView dgv)
@@ -47,60 +56,64 @@ namespace QLKhamsuckhoe
             foreach (DataGridViewRow r in dgv.Rows)
             {
                 if (r.IsNewRow) continue;
-                string maId = r.Cells["stt"]?.Value?.ToString() ?? "";
-                string hoTen = r.Cells["full_name"]?.Value?.ToString() ?? "";
-                string namSinh = r.Cells["dob"]?.Value?.ToString() ?? "";
-                string cccd = r.Cells["id_card"]?.Value?.ToString() ?? "";
-                string ghiChu = r.Cells["note"]?.Value?.ToString() ?? "";
+                string maId = SafeCell(dgv, r, "stt");
+                string hoTen = SafeCell(dgv, r, "full_name");
+                string namSinh = SafeCell(dgv, r, "dob");
+                string cccd = SafeCell(dgv, r, "id_card");
+                string ghiChu = SafeCell(dgv, r, "note");
+                string unit = SafeCell(dgv, r, "unit_name");
+                if (!string.IsNullOrEmpty(unit) && defaultUnitName == "ĐƠN VỊ KHÁM SỨC KHỎE")
+                    defaultUnitName = unit;
+
                 if (string.IsNullOrWhiteSpace(maId) && string.IsNullOrWhiteSpace(hoTen)) continue;
                 rows.Add(new RowItem
                 {
-                    MaId = maId.Trim(),
-                    HoTen = hoTen.Trim(),
-                    NamSinh = namSinh.Trim(),
-                    SoCccd = cccd.Trim(),
-                    GhiChu = ghiChu.Trim()
+                    MaId = maId,
+                    HoTen = hoTen,
+                    NamSinh = namSinh,
+                    SoCccd = cccd,
+                    GhiChu = ghiChu
                 });
             }
         }
 
         private void BuildUI()
         {
-            this.Text = "XEM TRƯỚC & IN DANH SÁCH";
-            this.Size = new Size(1020, 680);
+            this.Text = "Xem trước & In danh sách";
+            this.Size = new Size(1060, 700);
             this.StartPosition = FormStartPosition.CenterParent;
-            this.Font = new Font("Segoe UI", 9.5f);
+            this.Font = new Font("Times New Roman", 11.25f);
 
             var topPanel = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 96,
-                BackColor = Color.FromArgb(235, 238, 250)
+                Height = 104,
+                BorderStyle = BorderStyle.FixedSingle
             };
 
-            topPanel.Controls.Add(new Label { Text = "Tên đơn vị:", Location = new Point(12, 12), AutoSize = true });
-            txtDonVi = new TextBox { Location = new Point(98, 9), Size = new Size(280, 24), Text = "ĐƠN VỊ KHÁM SỨC KHỎE" };
+            topPanel.Controls.Add(new Label { Text = "Tên đơn vị:", Location = new Point(12, 14), AutoSize = true });
+            txtDonVi = new TextBox { Location = new Point(105, 10), Width = 280, Text = defaultUnitName };
             txtDonVi.TextChanged += (s, e) => RefreshPreview();
             topPanel.Controls.Add(txtDonVi);
 
-            topPanel.Controls.Add(new Label { Text = "Ngày:", Location = new Point(392, 12), AutoSize = true });
-            txtNgay = new TextBox { Location = new Point(438, 9), Size = new Size(110, 24), Text = DateTime.Now.ToString("dd/MM/yyyy") };
+            topPanel.Controls.Add(new Label { Text = "Ngày:", Location = new Point(398, 14), AutoSize = true });
+            txtNgay = new TextBox { Location = new Point(448, 10), Width = 115, Text = DateTime.Now.ToString("dd/MM/yyyy") };
             txtNgay.TextChanged += (s, e) => RefreshPreview();
             topPanel.Controls.Add(txtNgay);
 
             lblSoLuong = new Label
             {
                 Text = "Số lượng: " + rows.Count + " người",
-                Location = new Point(565, 12),
+                Location = new Point(575, 14),
                 AutoSize = true,
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
+                Font = new Font("Times New Roman", 11.25f, FontStyle.Bold)
             };
             topPanel.Controls.Add(lblSoLuong);
 
             lblOrientation = new Label
             {
                 Text = "Khổ giấy: Dọc",
-                Location = new Point(715, 12),
+                Location = new Point(730, 14),
                 AutoSize = true,
                 ForeColor = Color.DarkBlue
             };
@@ -108,28 +121,27 @@ namespace QLKhamsuckhoe
 
             var btnPrint = new Button
             {
-                Text = "🖨 In danh sách",
-                Location = new Point(850, 7),
-                Size = new Size(140, 30),
-                BackColor = Color.FromArgb(40, 120, 200),
-                ForeColor = Color.White,
-                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
+                Text = "In danh sách",
+                Location = new Point(890, 8),
+                Size = new Size(135, 32),
+                Font = new Font("Times New Roman", 11.25f, FontStyle.Bold),
+                UseVisualStyleBackColor = true
             };
             btnPrint.Click += BtnPrint_Click;
             topPanel.Controls.Add(btnPrint);
 
-            topPanel.Controls.Add(new Label { Text = "Chọn thêm cột:", Location = new Point(12, 50), AutoSize = true, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold) });
-            chkHbSAg = AddCheck("HbSAg", 125, false, topPanel);
-            chkHCV = AddCheck("HCV", 205, false, topPanel);
-            chkABO = AddCheck("ABO", 275, false, topPanel);
-            chkMienDich = AddCheck("Miễn Dịch", 345, false, topPanel);
-            chkMaTuy = AddCheck("Ma túy", 450, false, topPanel);
-            chkGhiChu = AddCheck("Ghi chú", 535, true, topPanel);
+            topPanel.Controls.Add(new Label { Text = "Chọn thêm cột:", Location = new Point(12, 58), AutoSize = true, Font = new Font("Times New Roman", 11.25f, FontStyle.Bold) });
+            chkHbSAg = AddCheck("HbSAg", 140, false, topPanel);
+            chkHCV = AddCheck("HCV", 225, false, topPanel);
+            chkABO = AddCheck("ABO", 295, false, topPanel);
+            chkMienDich = AddCheck("Miễn Dịch", 365, false, topPanel);
+            chkMaTuy = AddCheck("Ma túy", 480, false, topPanel);
+            chkGhiChu = AddCheck("Ghi chú", 570, true, topPanel);
 
-            var btnZoomIn = new Button { Text = "Phóng to", Location = new Point(730, 46), Size = new Size(80, 26) };
-            btnZoomIn.Click += (s, e) => previewCtrl.Zoom = Math.Min(2.0, previewCtrl.Zoom + 0.15);
-            var btnZoomOut = new Button { Text = "Thu nhỏ", Location = new Point(818, 46), Size = new Size(80, 26) };
-            btnZoomOut.Click += (s, e) => previewCtrl.Zoom = Math.Max(0.4, previewCtrl.Zoom - 0.15);
+            var btnZoomIn = new Button { Text = "Phóng to", Location = new Point(790, 52), Size = new Size(105, 30), UseVisualStyleBackColor = true };
+            btnZoomIn.Click += (s, e) => { if (previewCtrl != null) previewCtrl.Zoom = Math.Min(2.0, previewCtrl.Zoom + 0.15); };
+            var btnZoomOut = new Button { Text = "Thu nhỏ", Location = new Point(905, 52), Size = new Size(105, 30), UseVisualStyleBackColor = true };
+            btnZoomOut.Click += (s, e) => { if (previewCtrl != null) previewCtrl.Zoom = Math.Max(0.4, previewCtrl.Zoom - 0.15); };
             topPanel.Controls.Add(btnZoomIn);
             topPanel.Controls.Add(btnZoomOut);
 
@@ -155,7 +167,7 @@ namespace QLKhamsuckhoe
             {
                 Text = text,
                 Checked = isChecked,
-                Location = new Point(x, 49),
+                Location = new Point(x, 56),
                 AutoSize = true
             };
             cb.CheckedChanged += (s, e) => RefreshPreview();
@@ -177,19 +189,44 @@ namespace QLKhamsuckhoe
 
         private void RefreshPreview()
         {
-            var cols = BuildColumns();
-            bool landscape = cols.Count >= 7;
-            printDoc.DefaultPageSettings.Landscape = landscape;
-            lblOrientation.Text = landscape ? "Khổ giấy: Ngang (tự động)" : "Khổ giấy: Dọc (tự động)";
-            previewCtrl.InvalidatePreview();
+            try
+            {
+                if (PrinterSettings.InstalledPrinters.Count == 0)
+                {
+                    lblOrientation.Text = "Chưa có máy in trên hệ thống";
+                    return;
+                }
+                var cols = BuildColumns();
+                bool landscape = cols.Count >= 7;
+                printDoc.DefaultPageSettings.Landscape = landscape;
+                lblOrientation.Text = landscape ? "Khổ giấy: Ngang (tự động)" : "Khổ giấy: Dọc (tự động)";
+                previewCtrl.InvalidatePreview();
+            }
+            catch (Exception ex)
+            {
+                lblOrientation.Text = "Lỗi xem trước: " + ex.Message;
+            }
         }
 
         private void BtnPrint_Click(object sender, EventArgs e)
         {
-            using (var dlg = new PrintDialog { Document = printDoc })
+            try
             {
-                if (dlg.ShowDialog(this) == DialogResult.OK)
-                    printDoc.Print();
+                if (PrinterSettings.InstalledPrinters.Count == 0)
+                {
+                    MessageBox.Show("Máy tính chưa cài đặt máy in nào (hoặc thiếu Microsoft Print to PDF).",
+                        "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                using (var dlg = new PrintDialog { Document = printDoc })
+                {
+                    if (dlg.ShowDialog(this) == DialogResult.OK)
+                        printDoc.Print();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi khi in danh sách: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -200,9 +237,9 @@ namespace QLKhamsuckhoe
             var cols = BuildColumns();
 
             using (var titleFont = new Font("Times New Roman", 14f, FontStyle.Bold))
-            using (var subFont = new Font("Times New Roman", 10.5f, FontStyle.Regular))
-            using (var headerFont = new Font("Times New Roman", 9.5f, FontStyle.Bold))
-            using (var cellFont = new Font("Times New Roman", 9.5f, FontStyle.Regular))
+            using (var subFont = new Font("Times New Roman", 11f, FontStyle.Regular))
+            using (var headerFont = new Font("Times New Roman", 10f, FontStyle.Bold))
+            using (var cellFont = new Font("Times New Roman", 10f, FontStyle.Regular))
             using (var centerSf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
             using (var leftSf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
             {

@@ -1,4 +1,4 @@
-name: Build Cong cu KSK Windows Installer
+name: Build TubeCode Windows Installer
 
 on:
   push:
@@ -20,6 +20,12 @@ jobs:
       - name: Restore NuGet Packages
         run: nuget restore QLKSK/QLKhamsuckhoe.csproj -PackagesDirectory packages
 
+      - name: Clean Old Build Outputs & Legacy MDB Files
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue QLKSK\bin, QLKSK\obj
+          Get-ChildItem -Path QLKSK -Include *.mdb,*.accdb -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
+
       - name: Build Release
         run: msbuild QLKSK/QLKhamsuckhoe.csproj /p:Configuration=Release /p:Platform=AnyCPU
 
@@ -27,14 +33,15 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Get-ChildItem -Path QLKSK\bin\Release -Include *.mdb,*.accdb,*.pdb -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           if (Test-Path $iscc) {
             & $iscc QLKSK\installer.iss
           }
-          Compress-Archive -Path QLKSK\bin\Release\* -DestinationPath dist\CongCuKSK-Portable.zip -Force
+          Compress-Archive -Path QLKSK\bin\Release\* -DestinationPath dist\TubeCode-Portable.zip -Force
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: CongCuKSK-Windows
+          name: TubeCode-Windows
           path: dist/*
