@@ -86,9 +86,8 @@ pub fn print_labels_direct(config: &AppConfig, jobs: &[LabelPrintJob]) -> Result
         FW_NORMAL, HORZRES, LOGPIXELSX, LOGPIXELSY, OUT_DEFAULT_PRECIS, PROOF_QUALITY, SRCCOPY,
         TA_CENTER, TRANSPARENT, VERTRES,
     };
-    use windows_sys::Win32::Graphics::Printing::{
-        EndDoc, EndPage, GetDefaultPrinterW, StartDocW, StartPage, DOCINFOW,
-    };
+    use windows_sys::Win32::Graphics::Printing::GetDefaultPrinterW;
+    use windows_sys::Win32::Storage::Xps::{EndDoc, EndPage, StartDocW, StartPage, DOCINFOW};
 
     if jobs.is_empty() {
         return Ok(());
