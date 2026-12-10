@@ -1,10 +1,10 @@
 [Setup]
-AppName=Quan Ly Kham Suc Khoe - Barcode
+AppName=Cong cu KSK
 AppVersion=2.0
-DefaultDirName={autopf}\QLKhamsuckhoe
-DefaultGroupName=QLKhamsuckhoe
+DefaultDirName={autopf}\CongCuKSK
+DefaultGroupName=CongCuKSK
 OutputDir=..\dist
-OutputBaseFilename=QLKhamsuckhoe-Setup
+OutputBaseFilename=CongCuKSK-Setup
 Compression=lzma2
 SolidCompression=yes
 
@@ -16,14 +16,10 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "bin\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "XNKSK.mdb"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "Excel.mdb"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "DSKSKLoad.xls"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "Inbarcode.xls"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 
 [Icons]
-Name: "{group}\QLKhamsuckhoe"; Filename: "{app}\QLKhamsuckhoe.exe"
-Name: "{commondesktop}\QLKhamsuckhoe"; Filename: "{app}\QLKhamsuckhoe.exe"; Tasks: desktopicon
+Name: "{group}\Cong cu KSK"; Filename: "{app}\CongCuKSK.exe"
+Name: "{commondesktop}\Cong cu KSK"; Filename: "{app}\CongCuKSK.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\QLKhamsuckhoe.exe"; Description: "Chay phan mem ngay"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\CongCuKSK.exe"; Description: "Chay Cong cu KSK ngay"; Flags: nowait postinstall skipifsilent

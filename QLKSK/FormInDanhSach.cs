@@ -47,11 +47,11 @@ namespace QLKhamsuckhoe
             foreach (DataGridViewRow r in dgv.Rows)
             {
                 if (r.IsNewRow) continue;
-                string maId = r.Cells.Count > 0 ? (r.Cells[0].Value?.ToString() ?? "") : "";
-                string hoTen = r.Cells.Count > 1 ? (r.Cells[1].Value?.ToString() ?? "") : "";
-                string namSinh = r.Cells.Count > 2 ? (r.Cells[2].Value?.ToString() ?? "") : "";
-                string cccd = r.Cells.Count > 5 ? (r.Cells[5].Value?.ToString() ?? "") : "";
-                string ghiChu = r.Cells.Count > 6 ? (r.Cells[6].Value?.ToString() ?? "") : "";
+                string maId = r.Cells["stt"]?.Value?.ToString() ?? "";
+                string hoTen = r.Cells["full_name"]?.Value?.ToString() ?? "";
+                string namSinh = r.Cells["dob"]?.Value?.ToString() ?? "";
+                string cccd = r.Cells["id_card"]?.Value?.ToString() ?? "";
+                string ghiChu = r.Cells["note"]?.Value?.ToString() ?? "";
                 if (string.IsNullOrWhiteSpace(maId) && string.IsNullOrWhiteSpace(hoTen)) continue;
                 rows.Add(new RowItem
                 {
@@ -69,7 +69,7 @@ namespace QLKhamsuckhoe
             this.Text = "XEM TRƯỚC & IN DANH SÁCH";
             this.Size = new Size(1020, 680);
             this.StartPosition = FormStartPosition.CenterParent;
-            this.Font = new Font("Times New Roman", 10.5f);
+            this.Font = new Font("Segoe UI", 9.5f);
 
             var topPanel = new Panel
             {
@@ -93,7 +93,7 @@ namespace QLKhamsuckhoe
                 Text = "Số lượng: " + rows.Count + " người",
                 Location = new Point(565, 12),
                 AutoSize = true,
-                Font = new Font("Times New Roman", 10.5f, FontStyle.Bold)
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
             };
             topPanel.Controls.Add(lblSoLuong);
 
@@ -113,19 +113,18 @@ namespace QLKhamsuckhoe
                 Size = new Size(140, 30),
                 BackColor = Color.FromArgb(40, 120, 200),
                 ForeColor = Color.White,
-                Font = new Font("Times New Roman", 10.5f, FontStyle.Bold)
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
             };
             btnPrint.Click += BtnPrint_Click;
             topPanel.Controls.Add(btnPrint);
 
-            // Hàng 2: chọn thêm cột
-            topPanel.Controls.Add(new Label { Text = "Chọn thêm cột:", Location = new Point(12, 50), AutoSize = true, Font = new Font("Times New Roman", 10.5f, FontStyle.Bold) });
+            topPanel.Controls.Add(new Label { Text = "Chọn thêm cột:", Location = new Point(12, 50), AutoSize = true, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold) });
             chkHbSAg = AddCheck("HbSAg", 125, false, topPanel);
-            chkHCV = AddCheck("HCV", 215, false, topPanel);
-            chkABO = AddCheck("ABO", 295, false, topPanel);
-            chkMienDich = AddCheck("Miễn Dịch", 375, false, topPanel);
-            chkMaTuy = AddCheck("Ma túy", 485, false, topPanel);
-            chkGhiChu = AddCheck("Ghi chú", 575, true, topPanel);
+            chkHCV = AddCheck("HCV", 205, false, topPanel);
+            chkABO = AddCheck("ABO", 275, false, topPanel);
+            chkMienDich = AddCheck("Miễn Dịch", 345, false, topPanel);
+            chkMaTuy = AddCheck("Ma túy", 450, false, topPanel);
+            chkGhiChu = AddCheck("Ghi chú", 535, true, topPanel);
 
             var btnZoomIn = new Button { Text = "Phóng to", Location = new Point(730, 46), Size = new Size(80, 26) };
             btnZoomIn.Click += (s, e) => previewCtrl.Zoom = Math.Min(2.0, previewCtrl.Zoom + 0.15);
@@ -179,7 +178,6 @@ namespace QLKhamsuckhoe
         private void RefreshPreview()
         {
             var cols = BuildColumns();
-            // Tự động xoay ngang nếu số cột >= 7 (tức chọn thêm >= 2 cột ngoài mặc định)
             bool landscape = cols.Count >= 7;
             printDoc.DefaultPageSettings.Landscape = landscape;
             lblOrientation.Text = landscape ? "Khổ giấy: Ngang (tự động)" : "Khổ giấy: Dọc (tự động)";
@@ -191,9 +189,7 @@ namespace QLKhamsuckhoe
             using (var dlg = new PrintDialog { Document = printDoc })
             {
                 if (dlg.ShowDialog(this) == DialogResult.OK)
-                {
                     printDoc.Print();
-                }
             }
         }
 
@@ -211,18 +207,14 @@ namespace QLKhamsuckhoe
             using (var leftSf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
             {
                 float y = margin.Top;
-
-                // Tiêu đề đơn vị ở đầu trang
                 string title = "DANH SÁCH " + (txtDonVi.Text ?? "").Trim().ToUpper();
                 g.DrawString(title, titleFont, Brushes.Black, new RectangleF(margin.Left, y, margin.Width, 26), centerSf);
                 y += 28;
 
-                // Dòng ngày và số lượng người
                 string sub = string.Format("Ngày: {0}    |    Số lượng: {1} người", txtNgay.Text.Trim(), rows.Count);
                 g.DrawString(sub, subFont, Brushes.Black, new RectangleF(margin.Left, y, margin.Width, 22), centerSf);
                 y += 28;
 
-                // Tính độ rộng từng cột theo tỷ lệ
                 var weights = new List<float>();
                 foreach (string c in cols)
                 {
@@ -241,7 +233,6 @@ namespace QLKhamsuckhoe
                     colWidths[i] = margin.Width * (weights[i] / totalW);
 
                 float rowH = 24f;
-                // Vẽ header bảng
                 float x = margin.Left;
                 for (int i = 0; i < cols.Count; i++)
                 {
@@ -253,7 +244,6 @@ namespace QLKhamsuckhoe
                 }
                 y += rowH;
 
-                // Vẽ các dòng dữ liệu
                 while (printRowIdx < rows.Count)
                 {
                     if (y + rowH > margin.Bottom)

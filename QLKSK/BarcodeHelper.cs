@@ -66,7 +66,9 @@ namespace QLKhamsuckhoe
 
         public static string LoadSavedPrinterName()
         {
-            string cfg = Path.Combine(Application.StartupPath, "printer_name.txt");
+            string cfg = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "CongCuKSK", "printer_name.txt");
             if (File.Exists(cfg))
                 return File.ReadAllText(cfg, Encoding.UTF8).Trim();
             return "";
@@ -74,8 +76,11 @@ namespace QLKhamsuckhoe
 
         public static void SavePrinterName(string name)
         {
-            string cfg = Path.Combine(Application.StartupPath, "printer_name.txt");
-            File.WriteAllText(cfg, name ?? "", Encoding.UTF8);
+            string dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "CongCuKSK");
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "printer_name.txt"), name ?? "", Encoding.UTF8);
         }
 
         public static void Print4LabelsWindows(string code, string patientName, string printerName)
@@ -163,7 +168,7 @@ namespace QLKhamsuckhoe
         public static void PrintBatchBarTender(List<BarcodePrintItem> items)
         {
             if (items == null || items.Count == 0) return;
-            string tempDir = Path.Combine(Path.GetTempPath(), "QLKSK_Barcode");
+            string tempDir = Path.Combine(Path.GetTempPath(), "CongCuKSK_Barcode");
             Directory.CreateDirectory(tempDir);
             string csvPath = Path.Combine(tempDir, "barcode_" + items[0].Code + ".csv");
 
@@ -178,7 +183,7 @@ namespace QLKhamsuckhoe
 
             string btwPath = Path.Combine(Application.StartupPath, "MÃ KSK.btw");
             if (!File.Exists(btwPath))
-                throw new FileNotFoundException("Không tìm thấy file mẫu MÃ KSK.btw trong thư mục phần mềm. Đã xuất CSV tại: " + csvPath);
+                throw new FileNotFoundException("Không tìm thấy file mẫu MÃ KSK.btw cạnh phần mềm. Đã xuất CSV tại: " + csvPath);
 
             string bartendExe = FindBarTenderExe();
             if (string.IsNullOrEmpty(bartendExe))

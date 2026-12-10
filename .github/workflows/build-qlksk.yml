@@ -1,4 +1,4 @@
-name: Build QLKSK Windows Installer
+name: Build Cong cu KSK Windows Installer
 
 on:
   push:
@@ -30,13 +30,11 @@ jobs:
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           if (Test-Path $iscc) {
             & $iscc QLKSK\installer.iss
-          } else {
-            Write-Host "Inno Setup not found, packaging portable zip only"
           }
-          Compress-Archive -Path QLKSK\bin\Release\* -DestinationPath dist\QLKhamsuckhoe-Portable.zip -Force
+          Compress-Archive -Path QLKSK\bin\Release\* -DestinationPath dist\CongCuKSK-Portable.zip -Force
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: QLKhamsuckhoe-Windows
+          name: CongCuKSK-Windows
           path: dist/*

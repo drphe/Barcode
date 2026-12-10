@@ -49,7 +49,7 @@ namespace QLKhamsuckhoe
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
             this.MinimizeBox = false;
-            this.Font = new Font("Times New Roman", 10.5f);
+            this.Font = new Font("Segoe UI", 9.5f);
 
             var pnlLeft = new GroupBox
             {
@@ -83,7 +83,7 @@ namespace QLKhamsuckhoe
                 Size = new Size(170, 25)
             };
             for (int t = 1; t <= 5; t++) cboTubes.Items.Add(t.ToString());
-            cboTubes.SelectedIndex = 3; // mặc định 4 ống
+            cboTubes.SelectedIndex = 3;
             pnlLeft.Controls.Add(cboTubes);
             y += 36;
 
@@ -103,7 +103,7 @@ namespace QLKhamsuckhoe
             btnPrint = new Button
             {
                 Text = "IN BARCODE",
-                Font = new Font("Times New Roman", 11f, FontStyle.Bold),
+                Font = new Font("Segoe UI", 10f, FontStyle.Bold),
                 BackColor = Color.FromArgb(40, 120, 200),
                 ForeColor = Color.White,
                 Location = new Point(85, y),
@@ -195,7 +195,9 @@ namespace QLKhamsuckhoe
 
         private string UnitsFilePath()
         {
-            return Path.Combine(Application.StartupPath, "units_history.tsv");
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CongCuKSK");
+            Directory.CreateDirectory(dir);
+            return Path.Combine(dir, "units_history.tsv");
         }
 
         private void LoadUnits()
