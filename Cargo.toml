@@ -9,7 +9,7 @@ description = "Phan mem Quan ly Barcode & Benh nhan (egui + SQLite + In truc tie
 eframe = "0.29"
 egui_extras = "0.29"
 rusqlite = { version = "0.32", features = ["bundled"] }
-calamine = "0.26"
+calamine = "0.28"
 rust_xlsxwriter = "0.79"
 barcoders = "2.0"
 rfd = "0.15"
