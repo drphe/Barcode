@@ -80,14 +80,15 @@ pub fn print_labels_direct(config: &AppConfig, jobs: &[LabelPrintJob]) -> Result
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Graphics::Gdi::{
-        CreateDCW, CreateFontW, DeleteDC, DeleteObject, EndDoc, EndPage, GetDeviceCaps,
-        SelectObject, SetBkMode, SetTextAlign, StartDocW, StartPage, StretchDIBits, TextOutW,
-        BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CLIP_DEFAULT_PRECIS, DEFAULT_CHARSET,
-        DEFAULT_PITCH, DIB_RGB_COLORS, DOCINFOW, FF_SWISS, FW_BOLD, FW_NORMAL, HORZRES,
-        LOGPIXELSX, LOGPIXELSY, OUT_DEFAULT_PRECIS, PROOF_QUALITY, SRCCOPY, TA_CENTER,
-        TRANSPARENT, VERTRES,
+        CreateDCW, CreateFontW, DeleteDC, DeleteObject, GetDeviceCaps, SelectObject, SetBkMode,
+        SetTextAlign, StretchDIBits, TextOutW, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
+        CLIP_DEFAULT_PRECIS, DEFAULT_CHARSET, DEFAULT_PITCH, DIB_RGB_COLORS, FF_SWISS, FW_BOLD,
+        FW_NORMAL, HORZRES, LOGPIXELSX, LOGPIXELSY, OUT_DEFAULT_PRECIS, PROOF_QUALITY, SRCCOPY,
+        TA_CENTER, TRANSPARENT, VERTRES,
     };
-    use windows_sys::Win32::Graphics::Printing::GetDefaultPrinterW;
+    use windows_sys::Win32::Graphics::Printing::{
+        EndDoc, EndPage, GetDefaultPrinterW, StartDocW, StartPage, DOCINFOW,
+    };
 
     if jobs.is_empty() {
         return Ok(());
@@ -147,10 +148,10 @@ pub fn print_labels_direct(config: &AppConfig, jobs: &[LabelPrintJob]) -> Result
         bail!("StartDocW thất bại khi gửi lệnh in tới '{}'", printer_name);
     }
 
-    let dpi_x = unsafe { GetDeviceCaps(hdc, LOGPIXELSX) }.max(203) as f32;
-    let dpi_y = unsafe { GetDeviceCaps(hdc, LOGPIXELSY) }.max(203) as f32;
-    let page_w = unsafe { GetDeviceCaps(hdc, HORZRES) };
-    let page_h = unsafe { GetDeviceCaps(hdc, VERTRES) };
+    let dpi_x = unsafe { GetDeviceCaps(hdc, LOGPIXELSX as i32) }.max(203) as f32;
+    let dpi_y = unsafe { GetDeviceCaps(hdc, LOGPIXELSY as i32) }.max(203) as f32;
+    let page_w = unsafe { GetDeviceCaps(hdc, HORZRES as i32) };
+    let page_h = unsafe { GetDeviceCaps(hdc, VERTRES as i32) };
 
     let label_w = ((config.label_width_mm.max(20.0) / 25.4) * dpi_x)
         .round()

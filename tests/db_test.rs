@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 #[path = "../src/utils.rs"]
 mod utils;
 #[path = "../src/models/mod.rs"]

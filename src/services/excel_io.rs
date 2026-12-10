@@ -21,11 +21,13 @@ fn cell_to_string(cell: &Data) -> String {
         }
         Data::Bool(b) => if *b { "1" } else { "0" }.to_string(),
         Data::DateTime(dt) => {
-            if let Some(naive) = dt.as_datetime() {
-                naive.format("%d/%m/%Y").to_string()
-            } else {
-                dt.to_string()
+            let days = dt.as_f64().floor() as i64;
+            if let Some(base) = chrono::NaiveDate::from_ymd_opt(1899, 12, 30) {
+                if let Some(d) = base.checked_add_signed(chrono::Duration::days(days)) {
+                    return d.format("%d/%m/%Y").to_string();
+                }
             }
+            dt.to_string()
         }
         Data::DateTimeIso(s) => s.trim().to_string(),
         Data::DurationIso(s) => s.trim().to_string(),
