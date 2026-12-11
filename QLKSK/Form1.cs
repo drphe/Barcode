@@ -746,15 +746,15 @@ namespace QLKhamsuckhoe
             DataTable dt = DatabaseHelper.SearchPatients(dtTuNgay.Value.Date, dtDenNgay.Value.Date, txtTimKiem.Text);
             dgvDanhSach.DataSource = dt;
             if (dgvDanhSach.Columns.Contains("id")) dgvDanhSach.Columns["id"].Visible = false;
-            if (dgvDanhSach.Columns.Contains("stt")) dgvDanhSach.Columns["stt"].HeaderText = "STT";
-            if (dgvDanhSach.Columns.Contains("full_name")) dgvDanhSach.Columns["full_name"].HeaderText = "Họ và tên";
-            if (dgvDanhSach.Columns.Contains("dob")) dgvDanhSach.Columns["dob"].HeaderText = "Ngày sinh";
-            if (dgvDanhSach.Columns.Contains("gender")) dgvDanhSach.Columns["gender"].HeaderText = "Giới tính";
-            if (dgvDanhSach.Columns.Contains("id_card")) dgvDanhSach.Columns["id_card"].HeaderText = "Số CCCD";
-            if (dgvDanhSach.Columns.Contains("address")) dgvDanhSach.Columns["address"].HeaderText = "Địa chỉ";
-            if (dgvDanhSach.Columns.Contains("unit_name")) dgvDanhSach.Columns["unit_name"].HeaderText = "Đơn vị";
-            if (dgvDanhSach.Columns.Contains("work_date")) dgvDanhSach.Columns["work_date"].HeaderText = "Ngày làm";
-            if (dgvDanhSach.Columns.Contains("note")) dgvDanhSach.Columns["note"].HeaderText = "Ghi chú";
+            if (dgvDanhSach.Columns.Contains("stt")) { dgvDanhSach.Columns["stt"].HeaderText = "STT"; dgvDanhSach.Columns["stt"].FillWeight = 55; }
+            if (dgvDanhSach.Columns.Contains("full_name")) { dgvDanhSach.Columns["full_name"].HeaderText = "Họ và tên"; dgvDanhSach.Columns["full_name"].FillWeight = 210; }
+            if (dgvDanhSach.Columns.Contains("dob")) { dgvDanhSach.Columns["dob"].HeaderText = "Ngày sinh"; dgvDanhSach.Columns["dob"].FillWeight = 85; }
+            if (dgvDanhSach.Columns.Contains("gender")) { dgvDanhSach.Columns["gender"].HeaderText = "Giới tính"; dgvDanhSach.Columns["gender"].FillWeight = 55; }
+            if (dgvDanhSach.Columns.Contains("id_card")) { dgvDanhSach.Columns["id_card"].HeaderText = "Số CCCD"; dgvDanhSach.Columns["id_card"].FillWeight = 115; }
+            if (dgvDanhSach.Columns.Contains("address")) { dgvDanhSach.Columns["address"].HeaderText = "Địa chỉ"; dgvDanhSach.Columns["address"].FillWeight = 135; }
+            if (dgvDanhSach.Columns.Contains("unit_name")) { dgvDanhSach.Columns["unit_name"].HeaderText = "Đơn vị"; dgvDanhSach.Columns["unit_name"].FillWeight = 115; }
+            if (dgvDanhSach.Columns.Contains("work_date")) { dgvDanhSach.Columns["work_date"].HeaderText = "Ngày làm"; dgvDanhSach.Columns["work_date"].FillWeight = 85; }
+            if (dgvDanhSach.Columns.Contains("note")) { dgvDanhSach.Columns["note"].HeaderText = "Ghi chú"; dgvDanhSach.Columns["note"].FillWeight = 90; }
 
             lblTong.Text = "Tổng số: " + dt.Rows.Count;
         }

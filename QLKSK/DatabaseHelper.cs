@@ -97,6 +97,121 @@ namespace QLKhamsuckhoe
             return iso.Trim();
         }
 
+        public static HashSet<string> GetAllExistingSttDateKeys()
+        {
+            var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var conn = OpenConn())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "SELECT stt, work_date FROM patients";
+                using (var rd = cmd.ExecuteReader())
+                {
+                    while (rd.Read())
+                    {
+                        string s = rd.IsDBNull(0) ? "" : rd.GetString(0).Trim();
+                        string d = rd.IsDBNull(1) ? "" : rd.GetString(1).Trim();
+                        if (!string.IsNullOrEmpty(s))
+                            keys.Add(s + "|" + d);
+                    }
+                }
+            }
+            return keys;
+        }
+
+        public static void UpsertPatientsBatch(List<PatientModel> items, out int insertedCount, out int updatedCount)
+        {
+            insertedCount = 0;
+            updatedCount = 0;
+            if (items == null || items.Count == 0) return;
+            using (var conn = OpenConn())
+            using (var tx = conn.BeginTransaction())
+            using (var checkCmd = conn.CreateCommand())
+            using (var updCmd = conn.CreateCommand())
+            using (var insCmd = conn.CreateCommand())
+            {
+                checkCmd.Transaction = tx;
+                checkCmd.CommandText = "SELECT id FROM patients WHERE stt = @stt AND work_date = @wdate LIMIT 1";
+                var cStt = checkCmd.Parameters.Add("@stt", DbType.String);
+                var cWdate = checkCmd.Parameters.Add("@wdate", DbType.String);
+
+                updCmd.Transaction = tx;
+                updCmd.CommandText = @"
+                    UPDATE patients
+                    SET full_name=@name, dob=@dob, gender=@gender, id_card=@cccd,
+                        address=@addr, unit_name=@unit, note=@note
+                    WHERE id=@id";
+                var uName = updCmd.Parameters.Add("@name", DbType.String);
+                var uDob = updCmd.Parameters.Add("@dob", DbType.String);
+                var uGender = updCmd.Parameters.Add("@gender", DbType.String);
+                var uCccd = updCmd.Parameters.Add("@cccd", DbType.String);
+                var uAddr = updCmd.Parameters.Add("@addr", DbType.String);
+                var uUnit = updCmd.Parameters.Add("@unit", DbType.String);
+                var uNote = updCmd.Parameters.Add("@note", DbType.String);
+                var uId = updCmd.Parameters.Add("@id", DbType.Int64);
+
+                insCmd.Transaction = tx;
+                insCmd.CommandText = @"
+                    INSERT INTO patients (stt, full_name, dob, gender, id_card, address, unit_name, work_date, note, created_at)
+                    VALUES (@stt, @name, @dob, @gender, @cccd, @addr, @unit, @wdate, @note, @created)";
+                var pStt = insCmd.Parameters.Add("@stt", DbType.String);
+                var pName = insCmd.Parameters.Add("@name", DbType.String);
+                var pDob = insCmd.Parameters.Add("@dob", DbType.String);
+                var pGender = insCmd.Parameters.Add("@gender", DbType.String);
+                var pCccd = insCmd.Parameters.Add("@cccd", DbType.String);
+                var pAddr = insCmd.Parameters.Add("@addr", DbType.String);
+                var pUnit = insCmd.Parameters.Add("@unit", DbType.String);
+                var pWdate = insCmd.Parameters.Add("@wdate", DbType.String);
+                var pNote = insCmd.Parameters.Add("@note", DbType.String);
+                var pCreated = insCmd.Parameters.Add("@created", DbType.String);
+
+                string nowStr = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+                string todayIso = DateTime.Now.ToString("yyyy-MM-dd");
+
+                foreach (var p in items)
+                {
+                    string sttVal = (p.Stt ?? "").Trim();
+                    string wdateVal = string.IsNullOrWhiteSpace(p.WorkDate) ? todayIso : ToIsoDate(p.WorkDate);
+                    object existingIdObj = null;
+                    if (!string.IsNullOrEmpty(sttVal))
+                    {
+                        cStt.Value = sttVal;
+                        cWdate.Value = wdateVal;
+                        existingIdObj = checkCmd.ExecuteScalar();
+                    }
+
+                    if (existingIdObj != null && existingIdObj != DBNull.Value)
+                    {
+                        uName.Value = p.FullName ?? "";
+                        uDob.Value = ToIsoDate(p.Dob);
+                        uGender.Value = p.Gender ?? "";
+                        uCccd.Value = p.IdCard ?? "";
+                        uAddr.Value = p.Address ?? "";
+                        uUnit.Value = p.UnitName ?? "";
+                        uNote.Value = p.Note ?? "";
+                        uId.Value = Convert.ToInt64(existingIdObj);
+                        updCmd.ExecuteNonQuery();
+                        updatedCount++;
+                    }
+                    else
+                    {
+                        pStt.Value = sttVal;
+                        pName.Value = p.FullName ?? "";
+                        pDob.Value = ToIsoDate(p.Dob);
+                        pGender.Value = p.Gender ?? "";
+                        pCccd.Value = p.IdCard ?? "";
+                        pAddr.Value = p.Address ?? "";
+                        pUnit.Value = p.UnitName ?? "";
+                        pWdate.Value = wdateVal;
+                        pNote.Value = p.Note ?? "";
+                        pCreated.Value = nowStr;
+                        insCmd.ExecuteNonQuery();
+                        insertedCount++;
+                    }
+                }
+                tx.Commit();
+            }
+        }
+
         public static void InsertPatientsBatch(List<PatientModel> items)
         {
             if (items == null || items.Count == 0) return;

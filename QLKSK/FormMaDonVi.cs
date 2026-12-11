@@ -30,7 +30,7 @@ namespace QLKhamsuckhoe
         private void BuildUI()
         {
             this.Text = "Quản lý Mã đơn vị";
-            this.Size = new Size(800, 540);
+            this.Size = new Size(640, 540);
             this.StartPosition = FormStartPosition.CenterParent;
             this.BackColor = SystemColors.Control;
             this.Font = new Font("Times New Roman", 12f, FontStyle.Regular);
@@ -46,39 +46,39 @@ namespace QLKhamsuckhoe
             top.Controls.Add(new Label { Text = "Mã đơn vị (3 số):", Location = new Point(12, 16), AutoSize = true });
             txtCode = new TextBox
             {
-                Location = new Point(155, 12),
-                Width = 90,
+                Location = new Point(150, 12),
+                Width = 80,
                 MaxLength = 3,
                 Font = new Font("Times New Roman", 13f, FontStyle.Bold)
             };
             top.Controls.Add(txtCode);
 
-            top.Controls.Add(new Label { Text = "Tên đơn vị:", Location = new Point(260, 16), AutoSize = true });
+            top.Controls.Add(new Label { Text = "Tên đơn vị:", Location = new Point(242, 16), AutoSize = true });
             txtName = new TextBox
             {
-                Location = new Point(355, 12),
-                Width = 410,
+                Location = new Point(332, 12),
+                Width = 276,
                 Font = new Font("Times New Roman", 13f, FontStyle.Regular)
             };
             top.Controls.Add(txtName);
 
             var btnFont = new Font("Times New Roman", 11.5f, FontStyle.Bold);
-            btnThem = new Button { Text = "Thêm", Location = new Point(12, 54), Size = new Size(90, 34), Font = btnFont, UseVisualStyleBackColor = true };
+            btnThem = new Button { Text = "Thêm", Location = new Point(12, 54), Size = new Size(76, 34), Font = btnFont, UseVisualStyleBackColor = true };
             btnThem.Click += BtnThem_Click;
 
-            btnSua = new Button { Text = "Sửa", Location = new Point(110, 54), Size = new Size(90, 34), Font = btnFont, Enabled = false, UseVisualStyleBackColor = true };
+            btnSua = new Button { Text = "Sửa", Location = new Point(94, 54), Size = new Size(76, 34), Font = btnFont, Enabled = false, UseVisualStyleBackColor = true };
             btnSua.Click += BtnSua_Click;
 
-            btnXoa = new Button { Text = "Xóa", Location = new Point(208, 54), Size = new Size(90, 34), Font = btnFont, Enabled = false, UseVisualStyleBackColor = true };
+            btnXoa = new Button { Text = "Xóa", Location = new Point(176, 54), Size = new Size(76, 34), Font = btnFont, Enabled = false, UseVisualStyleBackColor = true };
             btnXoa.Click += BtnXoa_Click;
 
-            btnLamMoi = new Button { Text = "Làm mới", Location = new Point(306, 54), Size = new Size(100, 34), Font = btnFont, UseVisualStyleBackColor = true };
+            btnLamMoi = new Button { Text = "Làm mới", Location = new Point(258, 54), Size = new Size(90, 34), Font = btnFont, UseVisualStyleBackColor = true };
             btnLamMoi.Click += (s, e) => ClearInputs();
 
-            var btnNhapExcel = new Button { Text = "Nhập Excel", Location = new Point(515, 54), Size = new Size(120, 34), Font = btnFont, UseVisualStyleBackColor = true };
+            var btnNhapExcel = new Button { Text = "Nhập Excel", Location = new Point(378, 54), Size = new Size(112, 34), Font = btnFont, UseVisualStyleBackColor = true };
             btnNhapExcel.Click += BtnNhapExcel_Click;
 
-            var btnXuatExcel = new Button { Text = "Xuất Excel", Location = new Point(645, 54), Size = new Size(120, 34), Font = btnFont, UseVisualStyleBackColor = true };
+            var btnXuatExcel = new Button { Text = "Xuất Excel", Location = new Point(496, 54), Size = new Size(112, 34), Font = btnFont, UseVisualStyleBackColor = true };
             btnXuatExcel.Click += BtnXuatExcel_Click;
 
             top.Controls.Add(btnThem);

@@ -131,10 +131,12 @@ namespace QLKhamsuckhoe
                         sourceTable.Columns.Add(uniqueName, typeof(string));
                     }
 
+                    var existingKeys = DatabaseHelper.GetAllExistingSttDateKeys();
+                    string todayIso = DateTime.Now.ToString("yyyy-MM-dd");
+
                     foreach (DataRow r in raw.Rows)
                     {
                         var nr = sourceTable.NewRow();
-                        nr["Chọn"] = true;
                         bool anyData = false;
                         for (int i = 0; i < raw.Columns.Count; i++)
                         {
@@ -142,7 +144,15 @@ namespace QLKhamsuckhoe
                             if (!string.IsNullOrEmpty(s)) anyData = true;
                             nr[i + 1] = s;
                         }
-                        if (anyData) sourceTable.Rows.Add(nr);
+                        if (anyData)
+                        {
+                            string rowStt = GetCell(nr, "STT", "Mã ID", "ID");
+                            string rowWdateRaw = GetCell(nr, "Ngày làm");
+                            string rowWdateIso = string.IsNullOrWhiteSpace(rowWdateRaw) ? todayIso : DatabaseHelper.ToIsoDate(rowWdateRaw);
+                            bool isDup = !string.IsNullOrEmpty(rowStt) && existingKeys.Contains(rowStt + "|" + rowWdateIso);
+                            nr["Chọn"] = !isDup;
+                            sourceTable.Rows.Add(nr);
+                        }
                     }
 
                     dgvExcel.DataSource = sourceTable;
@@ -246,9 +256,10 @@ namespace QLKhamsuckhoe
                     });
                 }
 
-                DatabaseHelper.InsertPatientsBatch(batch);
-                ImportedCount = batch.Count;
-                MessageBox.Show(string.Format("Đã thêm {0} bệnh nhân vào cơ sở dữ liệu SQLite.", ImportedCount),
+                int insertedCnt, updatedCnt;
+                DatabaseHelper.UpsertPatientsBatch(batch, out insertedCnt, out updatedCnt);
+                ImportedCount = insertedCnt + updatedCnt;
+                MessageBox.Show(string.Format("Đã thêm mới {0} bệnh nhân, ghi đè {1} bệnh nhân vào cơ sở dữ liệu.", insertedCnt, updatedCnt),
                     "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 this.DialogResult = DialogResult.OK;
                 this.Close();
