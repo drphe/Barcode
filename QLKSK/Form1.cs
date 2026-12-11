@@ -31,6 +31,7 @@ namespace QLKhamsuckhoe
 
         private CheckBox chkAutoId;
         private CheckBox chkIn2Tem;
+        private CheckBox chkLocMaDonVi;
         private TextBox txtAutoStartId;
         private DateTimePicker dtNgayLam;
 
@@ -136,7 +137,7 @@ namespace QLKhamsuckhoe
             var topContainer = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 250,
+                Height = 282,
                 Padding = new Padding(8, 4, 8, 4)
             };
 
@@ -270,13 +271,13 @@ namespace QLKhamsuckhoe
             AttachEnterNext(txtNamSinh, () => cboGioiTinh.Focus());
             grp.Controls.Add(txtNamSinh);
 
-            // Hàng 2: Giới tính | Căn cước | Địa chỉ | Đơn vị
+            // Hàng 2: Giới tính | Căn cước | Đơn vị
             int y2 = 74;
             grp.Controls.Add(MakeLabel("Giới tính:", 12, y2));
             cboGioiTinh = new ComboBox
             {
-                Location = new Point(98, y2),
-                Width = 90,
+                Location = new Point(95, y2),
+                Width = 92,
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 Font = new Font("Times New Roman", 13.5f, FontStyle.Regular)
             };
@@ -287,22 +288,29 @@ namespace QLKhamsuckhoe
             grp.Controls.Add(cboGioiTinh);
 
             grp.Controls.Add(MakeLabel("Căn cước:", 200, y2));
-            txtCccd = MakeInput(288, y2, 160);
-            AttachEnterNext(txtCccd, () => txtDiaChi.Focus());
+            txtCccd = MakeInput(288, y2, 172);
+            AttachEnterNext(txtCccd, () => txtDonVi.Focus());
             grp.Controls.Add(txtCccd);
 
-            grp.Controls.Add(MakeLabel("Địa chỉ:", 460, y2));
-            txtDiaChi = MakeInput(532, y2, 170);
-            AttachEnterNext(txtDiaChi, () => txtDonVi.Focus());
-            grp.Controls.Add(txtDiaChi);
-
-            grp.Controls.Add(MakeLabel("Đơn vị:", 714, y2));
-            txtDonVi = MakeInput(782, y2, 130);
-            AttachEnterNext(txtDonVi, () => btnThem.Focus());
+            grp.Controls.Add(MakeLabel("Đơn vị:", 475, y2));
+            txtDonVi = MakeInput(555, y2, 357);
+            AttachEnterNext(txtDonVi, () => txtDiaChi.Focus());
             grp.Controls.Add(txtDonVi);
 
+            // Hàng 2b: Địa chỉ | Ghi chú (mỗi ô dài rộng, dễ nhập & đọc)
+            int yNote = 118;
+            grp.Controls.Add(MakeLabel("Địa chỉ:", 12, yNote));
+            txtDiaChi = MakeInput(95, yNote, 365);
+            AttachEnterNext(txtDiaChi, () => txtGhiChu.Focus());
+            grp.Controls.Add(txtDiaChi);
+
+            grp.Controls.Add(MakeLabel("Ghi chú:", 475, yNote));
+            txtGhiChu = MakeInput(555, yNote, 357);
+            AttachEnterNext(txtGhiChu, () => btnThem.Focus());
+            grp.Controls.Add(txtGhiChu);
+
             // Hàng 3: Các nút chức năng (Thêm, Sửa, Xóa, Xuất Excel, In danh sách)
-            int y3 = 122;
+            int y3 = 164;
             var btnFont = new Font("Times New Roman", 12f, FontStyle.Bold);
             btnThem = new Button { Text = "Thêm", Location = new Point(12, y3), Size = new Size(105, 36), Font = btnFont, UseVisualStyleBackColor = true };
             btnThem.Click += BtnThem_Click;
@@ -367,7 +375,7 @@ namespace QLKhamsuckhoe
             grp.Controls.Add(btnKhopHis);
 
             // Hàng 4: Checkbox Tạo ID tự động & mã ID bắt đầu cùng khung Thông tin
-            int y4 = 176;
+            int y4 = 216;
             chkAutoId = new CheckBox
             {
                 Text = "Tạo ID tự động",
@@ -437,10 +445,20 @@ namespace QLKhamsuckhoe
             };
             grp.Controls.Add(txtTimKiem);
 
+            chkLocMaDonVi = new CheckBox
+            {
+                Text = "Lọc theo mã đơn vị",
+                Location = new Point(108, 138),
+                AutoSize = true,
+                Font = new Font("Times New Roman", 11.5f, FontStyle.Regular)
+            };
+            chkLocMaDonVi.CheckedChanged += (s, e) => LoadTable();
+            grp.Controls.Add(chkLocMaDonVi);
+
             btnTimKiem = new Button
             {
                 Text = "Tìm kiếm",
-                Location = new Point(14, 150),
+                Location = new Point(14, 178),
                 Size = new Size(135, 36),
                 Font = new Font("Times New Roman", 12f, FontStyle.Bold),
                 UseVisualStyleBackColor = true
@@ -451,7 +469,7 @@ namespace QLKhamsuckhoe
             lblTong = new Label
             {
                 Text = "Tổng số: 0",
-                Location = new Point(165, 158),
+                Location = new Point(165, 186),
                 AutoSize = true,
                 Font = new Font("Times New Roman", 12.5f, FontStyle.Bold),
                 ForeColor = Color.DarkRed
@@ -611,7 +629,7 @@ namespace QLKhamsuckhoe
                 Address = txtDiaChi.Text.Trim(),
                 UnitName = txtDonVi.Text.Trim(),
                 WorkDate = todayIso,
-                Note = ""
+                Note = txtGhiChu != null ? txtGhiChu.Text.Trim() : ""
             };
 
             if (editingId != null)
@@ -746,6 +764,7 @@ namespace QLKhamsuckhoe
             txtCccd.Text = r.Cells["id_card"].Value?.ToString() ?? "";
             txtDiaChi.Text = r.Cells["address"].Value?.ToString() ?? "";
             txtDonVi.Text = r.Cells["unit_name"].Value?.ToString() ?? "";
+            if (txtGhiChu != null) txtGhiChu.Text = r.Cells["note"].Value?.ToString() ?? "";
             string wdateStr = r.Cells["work_date"].Value?.ToString() ?? "";
             DateTime wd;
             if (DateTime.TryParseExact(wdateStr.Trim(), new[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd" },
@@ -841,7 +860,8 @@ namespace QLKhamsuckhoe
 
         private void LoadTable()
         {
-            DataTable dt = DatabaseHelper.SearchPatients(dtTuNgay.Value.Date, dtDenNgay.Value.Date, txtTimKiem.Text);
+            bool unitPrefixOnly = chkLocMaDonVi != null && chkLocMaDonVi.Checked;
+            DataTable dt = DatabaseHelper.SearchPatients(dtTuNgay.Value.Date, dtDenNgay.Value.Date, txtTimKiem.Text, unitPrefixOnly);
             suppressBannerSelectionUpdate = true;
             try
             {
@@ -875,6 +895,7 @@ namespace QLKhamsuckhoe
             txtNamSinh.Text = "";
             txtCccd.Text = "";
             txtDiaChi.Text = "";
+            if (txtGhiChu != null) txtGhiChu.Text = "";
             cboGioiTinh.SelectedIndex = 0;
             btnSua.Enabled = false;
             btnXoa.Enabled = false;
