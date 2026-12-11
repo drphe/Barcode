@@ -1,0 +1,4 @@
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\bin\Release\WindowsFormsApplication1.exe.config
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\obj\Release\ExcelInputKeyboard.Form1.resources
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\obj\Release\WindowsFormsApplication1.Properties.Resources.resources
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\obj\Release\WindowsFormsApplication1.csproj.GenerateResource.Cache

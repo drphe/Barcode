@@ -1,0 +1,37 @@
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\ExcelDataReader.DataSet.dll
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\ExcelDataReader.dll
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\ExcelDataReader.pdb
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\ExcelDataReader.xml
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\ExcelDataReader.DataSet.pdb
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\ExcelDataReader.DataSet.xml
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\WindowsFormsApplication1.Form1.resources
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\KHOP_CODE.csproj.GenerateResource.Cache
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\KHOP_BARCODE.exe.config
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\KHOP_BARCODE.exe
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\KHOP_BARCODE.pdb
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\KHOP_BARCODE.Properties.Resources.resources
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\KHOP_BARCODE.exe
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\KHOP_BARCODE.pdb
+D:\New folder\Y tuong pm\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\KHOP_CODE.csprojResolveAssemblyReference.cache
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\KHOP_BARCODE.exe.config
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\KHOP_BARCODE.exe.manifest
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\KHOP_BARCODE.application
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\KHOP_BARCODE.exe
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\KHOP_BARCODE.pdb
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\ExcelDataReader.DataSet.dll
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\ExcelDataReader.dll
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\ExcelDataReader.pdb
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\ExcelDataReader.xml
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\ExcelDataReader.DataSet.pdb
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\bin\Debug\ExcelDataReader.DataSet.xml
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\KHOP_CODE.csproj.AssemblyReference.cache
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\WindowsFormsApplication1.Form1.resources
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\KHOP_BARCODE.Properties.Resources.resources
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\KHOP_CODE.csproj.GenerateResource.cache
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\KHOP_CODE.csproj.CoreCompileInputs.cache
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\KHOP_BARCODE.TrustInfo.xml
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\KHOP_BARCODE.exe.manifest
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\KHOP_BARCODE.application
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\KHOP_CODE.csproj.Up2Date
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\KHOP_BARCODE.exe
+D:\C_Sharp\KSK_BARCODE\WindowsFormsApplication1\obj\Debug\KHOP_BARCODE.pdb
