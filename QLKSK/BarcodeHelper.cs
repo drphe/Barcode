@@ -99,30 +99,20 @@ namespace QLKhamsuckhoe
                 PrintBatchWindows(items, printerName);
         }
 
-        public static string ComputeAgeText(string dob)
+        public static string ExtractBirthYear(string dob)
         {
             string s = (dob ?? "").Trim();
             if (string.IsNullOrEmpty(s)) return "";
-            DateTime dt;
-            if (DateTime.TryParseExact(s, new[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "dd-MM-yyyy" },
-                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out dt))
-            {
-                int age = DateTime.Now.Year - dt.Year;
-                if (DateTime.Now.Date < dt.AddYears(age)) age--;
-                if (age >= 0 && age <= 150) return age + "T";
-            }
-            int yr;
-            if (s.Length == 4 && int.TryParse(s, out yr) && yr > 1900 && yr <= DateTime.Now.Year)
-                return (DateTime.Now.Year - yr) + "T";
-            return s;
+            var m = System.Text.RegularExpressions.Regex.Match(s, @"(\d{4})");
+            return m.Success ? m.Groups[1].Value : s;
         }
 
         public static void PrintPatient4LabelsWindows(string code, string unitName, string fullName, string dob, string printerName)
         {
             string unitLine = (unitName ?? "").Trim();
             string nameUp = (fullName ?? "").Trim().ToUpper();
-            string ageShort = ComputeAgeText(dob);
-            string patientLine = string.IsNullOrEmpty(ageShort) ? nameUp : (nameUp + " (" + ageShort + ")");
+            string birthYear = ExtractBirthYear(dob);
+            string patientLine = string.IsNullOrEmpty(birthYear) ? nameUp : (nameUp + " (" + birthYear + ")");
             var items = new List<BarcodePrintItem>();
             for (int i = 1; i <= 4; i++)
             {
@@ -205,6 +195,8 @@ namespace QLKhamsuckhoe
         private static void DrawSmallBarcodeLabel(Graphics g, RectangleF cell, BarcodePrintItem item)
         {
             string fullCode = (item.Code ?? "").Trim();
+            if (string.IsNullOrEmpty(fullCode) && string.IsNullOrWhiteSpace(item.Title) && string.IsNullOrWhiteSpace(item.SubTitle))
+                return;
             string short3 = fullCode.Length >= 3 ? fullCode.Substring(fullCode.Length - 3) : fullCode;
 
             float padX = 2f;
@@ -224,7 +216,7 @@ namespace QLKhamsuckhoe
                 string patText = item.SubTitle.Trim().ToUpper();
                 string unitText = hasUnit ? item.Title.Trim() : "";
                 using (var patFont = new Font("Times New Roman", 9.5f, FontStyle.Bold))
-                using (var unitFont = new Font("Times New Roman", 10.0f, FontStyle.Regular))
+                using (var unitFont = new Font("Times New Roman", 8.5f, FontStyle.Regular))
                 using (var sfLeftPat = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 using (var sfRightUnit = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
@@ -245,17 +237,19 @@ namespace QLKhamsuckhoe
             }
             else if (hasUnit)
             {
-                using (var unitFont = new Font("Times New Roman", 8.5f, FontStyle.Regular))
-                using (var sfUnit = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                // Tem in hàng loạt: tên đơn vị in hoa to, in đậm đặt sát góc trái như tem bệnh nhân
+                using (var unitFont = new Font("Times New Roman", 9.5f, FontStyle.Bold))
+                using (var sfUnit = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
-                    g.DrawString(item.Title.Trim(), unitFont, Brushes.Black,
-                        new RectangleF(rightX, inner.Y, rightW, topH), sfUnit);
+                    g.DrawString(item.Title.Trim().ToUpper(), unitFont, Brushes.Black,
+                        new RectangleF(inner.X, inner.Y, inner.Width, topH), sfUnit);
                 }
             }
 
             // Cột trái: in to đậm 3 số cuối ID, tự co cỡ chữ nếu cần để không bao giờ bị mất số
-            float leftY = hasPatient ? (inner.Y + topH + 1f) : inner.Y;
-            float leftH = hasPatient ? (inner.Height - topH - 1f) : inner.Height;
+            bool hasTopHeader = hasPatient || hasUnit;
+            float leftY = hasTopHeader ? (inner.Y + topH + 1f) : inner.Y;
+            float leftH = hasTopHeader ? (inner.Height - topH - 1f) : inner.Height;
             var leftRect = new RectangleF(inner.X, leftY, leftW, leftH);
             float bigSize = 24.0f;
             using (var sfLeft = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })

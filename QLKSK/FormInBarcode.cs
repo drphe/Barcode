@@ -272,18 +272,24 @@ namespace QLKhamsuckhoe
             int padLen = txtStartNo.Text.Trim().Length;
 
             var items = new List<BarcodePrintItem>();
-            for (long s = start; s <= end; s++)
+            long countInRound = end - start + 1;
+            string unitUpper = (name ?? "").Trim().ToUpper();
+            for (int t = 1; t <= tubes; t++)
             {
-                string fullCode = s.ToString().PadLeft(padLen, '0');
-                for (int t = 1; t <= tubes; t++)
+                for (long s = start; s <= end; s++)
                 {
+                    string fullCode = s.ToString().PadLeft(padLen, '0');
                     items.Add(new BarcodePrintItem
                     {
                         Code = fullCode,
-                        Title = string.IsNullOrWhiteSpace(name) ? "" : ("Đơn vị: " + name),
+                        Title = unitUpper,
                         TubeIndex = t,
                         TubeTotal = tubes
                     });
+                }
+                if (countInRound % 2 != 0)
+                {
+                    items.Add(new BarcodePrintItem { Code = "", Title = "", SubTitle = "" });
                 }
             }
 
