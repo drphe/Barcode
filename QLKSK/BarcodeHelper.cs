@@ -36,17 +36,61 @@ namespace QLKhamsuckhoe
             "114131","311141","411131","211412","211214","211232","2331112"
         };
 
-        private static bool[] EncodeCode128B(string text)
+        private static int CountDigitsFrom(string s, int index)
         {
-            var codes = new List<int> { 104 };
-            int checksum = 104;
-            for (int i = 0; i < text.Length; i++)
+            int c = 0;
+            while (index + c < s.Length && s[index + c] >= '0' && s[index + c] <= '9')
+                c++;
+            return c;
+        }
+
+        private static bool[] EncodeCode128Auto(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return new bool[0];
+
+            var codes = new List<int>();
+            int pos = 0;
+            int leadDigits = CountDigitsFrom(text, 0);
+            bool inCodeC = (leadDigits >= 4) || (leadDigits == text.Length && leadDigits >= 2);
+            codes.Add(inCodeC ? 105 : 104); // 105 = Start C, 104 = Start B
+
+            while (pos < text.Length)
             {
-                char ch = text[i];
-                int val = (ch >= 32 && ch <= 126) ? (ch - 32) : 0;
-                codes.Add(val);
-                checksum += val * (i + 1);
+                int digits = CountDigitsFrom(text, pos);
+                if (inCodeC)
+                {
+                    if (digits >= 2)
+                    {
+                        int pairVal = (text[pos] - '0') * 10 + (text[pos + 1] - '0');
+                        codes.Add(pairVal);
+                        pos += 2;
+                    }
+                    else
+                    {
+                        codes.Add(100); // Switch to Code B
+                        inCodeC = false;
+                    }
+                }
+                else
+                {
+                    if (digits >= 4)
+                    {
+                        codes.Add(99); // Switch to Code C
+                        inCodeC = true;
+                    }
+                    else
+                    {
+                        char ch = text[pos];
+                        int val = (ch >= 32 && ch <= 126) ? (ch - 32) : 0;
+                        codes.Add(val);
+                        pos++;
+                    }
+                }
             }
+
+            int checksum = codes[0];
+            for (int i = 1; i < codes.Count; i++)
+                checksum += codes[i] * i;
             codes.Add(checksum % 103);
             codes.Add(106);
 
@@ -290,13 +334,13 @@ namespace QLKhamsuckhoe
             float barTop = hasTopHeader ? (headerBottomY + 2f) : (inner.Y + inner.Height * 0.08f);
             float barH = Math.Max(12f, inner.Height - (barTop - inner.Y) - botH - 2f);
 
-            bool[] bars = EncodeCode128B(fullCode);
+            bool[] bars = EncodeCode128Auto(fullCode);
             if (bars.Length > 0)
             {
-                int quietModules = 6;
+                int quietModules = 10;
                 float totalModules = bars.Length + quietModules * 2;
-                float maxBarAreaW = rightW * 0.80f;
-                float modW = Math.Min(1.05f, maxBarAreaW / totalModules);
+                float maxBarAreaW = rightW * 0.88f;
+                float modW = Math.Min(1.35f, maxBarAreaW / totalModules);
                 float totalDrawW = totalModules * modW;
                 float startX = rightX + (rightW - totalDrawW) / 2f + quietModules * modW;
 

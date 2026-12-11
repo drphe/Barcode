@@ -226,6 +226,7 @@ namespace QLKhamsuckhoe
             int y1 = 30;
             grp.Controls.Add(MakeLabel("STT:", 12, y1));
             txtStt = MakeInput(58, y1, 130);
+            txtStt.MaxLength = 6;
             txtStt.TextChanged += (s, e) => AutoFillUnitFromId(txtStt.Text);
             txtStt.KeyDown += (s, e) =>
             {
@@ -379,6 +380,7 @@ namespace QLKhamsuckhoe
 
             grp.Controls.Add(MakeLabel("Mã ID bắt đầu:", 185, y4));
             txtAutoStartId = MakeInput(315, y4, 125);
+            txtAutoStartId.MaxLength = 6;
             txtAutoStartId.Text = "100001";
             txtAutoStartId.TextChanged += (s, e) =>
             {
