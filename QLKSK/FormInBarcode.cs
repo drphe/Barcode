@@ -167,6 +167,13 @@ namespace QLKhamsuckhoe
                 txtUnitName.Text = match.Name;
                 txtStartNo.Text = (match.LastSerial + 1).ToString().PadLeft(6, '0');
             }
+            else if (code.Length == 3 && code.All(char.IsDigit))
+            {
+                string dbName = DatabaseHelper.GetUnitNameByCode(code);
+                if (!string.IsNullOrEmpty(dbName))
+                    txtUnitName.Text = dbName;
+                txtStartNo.Text = code + "001";
+            }
         }
 
         private void DgvRecent_CellClick(object sender, DataGridViewCellEventArgs e)
@@ -273,7 +280,7 @@ namespace QLKhamsuckhoe
                     items.Add(new BarcodePrintItem
                     {
                         Code = fullCode,
-                        Title = name,
+                        Title = string.IsNullOrWhiteSpace(name) ? "" : ("Đơn vị: " + name),
                         TubeIndex = t,
                         TubeTotal = tubes
                     });

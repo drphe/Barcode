@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
 using System.IO;
@@ -22,6 +23,7 @@ namespace QLKhamsuckhoe
         private Button btnXoa;
         private Button btnXuatExcel;
         private Button btnInDanhSach;
+        private Button btnInBarcodeRow;
 
         private CheckBox chkAutoId;
         private TextBox txtAutoStartId;
@@ -317,11 +319,23 @@ namespace QLKhamsuckhoe
                 }
             };
 
+            btnInBarcodeRow = new Button
+            {
+                Text = "In Barcode",
+                Location = new Point(622, y3),
+                Size = new Size(125, 36),
+                Font = btnFont,
+                Enabled = false,
+                UseVisualStyleBackColor = true
+            };
+            btnInBarcodeRow.Click += BtnInBarcodeRow_Click;
+
             grp.Controls.Add(btnThem);
             grp.Controls.Add(btnSua);
             grp.Controls.Add(btnXoa);
             grp.Controls.Add(btnXuatExcel);
             grp.Controls.Add(btnInDanhSach);
+            grp.Controls.Add(btnInBarcodeRow);
 
             // Hàng 4: Checkbox Tạo ID tự động & mã ID bắt đầu cùng khung Thông tin
             int y4 = 176;
@@ -523,13 +537,13 @@ namespace QLKhamsuckhoe
             }
 
             string todayIso = dtNgayLam.Value.ToString("yyyy-MM-dd");
-            if (editingId == null && DatabaseHelper.ExistsBarcodeOnDate(stt, todayIso))
+            if (editingId == null && ExistsBarcodeInDisplayedList(stt))
             {
                 if (chkAutoId.Checked)
                 {
-                    string nextFree = DatabaseHelper.GetNextAvailableBarcodeOnDate(stt, todayIso);
+                    string nextFree = GetNextAvailableFromDisplayed(stt);
                     MessageBox.Show(
-                        string.Format("Mã barcode '{0}' đã bị trùng trong ngày hôm nay!\nHệ thống đã tự động tăng sang mã mới: {1}", stt, nextFree),
+                        string.Format("Mã barcode '{0}' đã bị trùng trong danh sách đang hiển thị!\nHệ thống đã tự động tăng sang mã mới: {1}", stt, nextFree),
                         "Trùng barcode", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     txtAutoStartId.Text = nextFree;
                     txtStt.Text = nextFree;
@@ -539,7 +553,7 @@ namespace QLKhamsuckhoe
                 else
                 {
                     MessageBox.Show(
-                        string.Format("Mã barcode '{0}' đã tồn tại trong ngày hôm nay! Không thể lưu trùng.", stt),
+                        string.Format("Mã barcode '{0}' đã tồn tại trong danh sách đang hiển thị! Không thể lưu trùng.", stt),
                         "Trùng barcode", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     txtStt.SelectAll();
                     txtStt.Focus();
@@ -577,12 +591,11 @@ namespace QLKhamsuckhoe
             {
                 try
                 {
-                    BarcodeHelper.PrintPatientBarcodes(
+                    BarcodeHelper.PrintPatient4LabelsWindows(
                         model.Stt,
+                        model.UnitName,
                         model.FullName,
                         model.Dob,
-                        4,
-                        false,
                         selectedPrinterName);
                 }
                 catch (Exception ex)
@@ -591,7 +604,7 @@ namespace QLKhamsuckhoe
                         "Lỗi in", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
 
-                string nextId = DatabaseHelper.GetNextAvailableBarcodeOnDate(IncrementIdString(stt), todayIso);
+                string nextId = GetNextAvailableFromDisplayed(IncrementIdString(stt));
                 txtAutoStartId.Text = nextId;
                 ClearForm();
                 txtStt.Text = nextId;
@@ -600,6 +613,68 @@ namespace QLKhamsuckhoe
             else
             {
                 ClearForm();
+            }
+        }
+
+        private HashSet<string> GetDisplayedBarcodes()
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (dgvDanhSach == null) return set;
+            foreach (DataGridViewRow row in dgvDanhSach.Rows)
+            {
+                if (row.IsNewRow) continue;
+                string v = row.Cells["stt"].Value?.ToString()?.Trim() ?? "";
+                if (!string.IsNullOrEmpty(v)) set.Add(v);
+            }
+            return set;
+        }
+
+        private bool ExistsBarcodeInDisplayedList(string stt)
+        {
+            if (string.IsNullOrWhiteSpace(stt)) return false;
+            return GetDisplayedBarcodes().Contains(stt.Trim());
+        }
+
+        private string GetNextAvailableFromDisplayed(string startId)
+        {
+            string candidate = (startId ?? "").Trim();
+            if (string.IsNullOrEmpty(candidate)) return candidate;
+            var used = GetDisplayedBarcodes();
+            int safety = 0;
+            while (used.Contains(candidate) && safety < 100000)
+            {
+                long num;
+                if (long.TryParse(candidate, out num))
+                    candidate = (num + 1).ToString().PadLeft(candidate.Length, '0');
+                else
+                    break;
+                safety++;
+            }
+            return candidate;
+        }
+
+        private void BtnInBarcodeRow_Click(object sender, EventArgs e)
+        {
+            if (dgvDanhSach.CurrentRow == null || dgvDanhSach.CurrentRow.IsNewRow) return;
+            var r = dgvDanhSach.CurrentRow;
+            string code = r.Cells["stt"].Value?.ToString()?.Trim() ?? "";
+            if (string.IsNullOrEmpty(code))
+            {
+                MessageBox.Show("Dòng được chọn chưa có mã ID/STT.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            string unitName = r.Cells["unit_name"].Value?.ToString()?.Trim() ?? "";
+            string fullName = r.Cells["full_name"].Value?.ToString()?.Trim() ?? "";
+            string dob = r.Cells["dob"].Value?.ToString()?.Trim() ?? "";
+            try
+            {
+                BarcodeHelper.PrintPatient4LabelsWindows(code, unitName, fullName, dob, selectedPrinterName);
+                MessageBox.Show("Đã gửi lệnh in 4 tem barcode cho mã: " + code,
+                    "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi in barcode: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -659,6 +734,7 @@ namespace QLKhamsuckhoe
             bool hasRow = dgvDanhSach.CurrentRow != null && !dgvDanhSach.CurrentRow.IsNewRow;
             btnSua.Enabled = hasRow;
             btnXoa.Enabled = hasRow;
+            btnInBarcodeRow.Enabled = hasRow;
         }
 
         private void LoadTable()
@@ -692,6 +768,7 @@ namespace QLKhamsuckhoe
             cboGioiTinh.SelectedIndex = 0;
             btnSua.Enabled = false;
             btnXoa.Enabled = false;
+            if (btnInBarcodeRow != null) btnInBarcodeRow.Enabled = false;
             if (auto)
             {
                 AutoFillUnitFromId(txtStt.Text);

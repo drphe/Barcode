@@ -13,6 +13,8 @@ namespace QLKhamsuckhoe
     {
         public string Code { get; set; }
         public string Title { get; set; }
+        public string SubTitle { get; set; }
+        public string AgeText { get; set; }
         public int TubeIndex { get; set; }
         public int TubeTotal { get; set; }
     }
@@ -97,6 +99,46 @@ namespace QLKhamsuckhoe
                 PrintBatchWindows(items, printerName);
         }
 
+        public static string ComputeAgeText(string dob)
+        {
+            string s = (dob ?? "").Trim();
+            if (string.IsNullOrEmpty(s)) return "";
+            DateTime dt;
+            if (DateTime.TryParseExact(s, new[] { "dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd", "dd-MM-yyyy" },
+                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out dt))
+            {
+                int age = DateTime.Now.Year - dt.Year;
+                if (DateTime.Now.Date < dt.AddYears(age)) age--;
+                if (age >= 0 && age <= 150) return age + "T";
+            }
+            int yr;
+            if (s.Length == 4 && int.TryParse(s, out yr) && yr > 1900 && yr <= DateTime.Now.Year)
+                return (DateTime.Now.Year - yr) + "T";
+            return s;
+        }
+
+        public static void PrintPatient4LabelsWindows(string code, string unitName, string fullName, string dob, string printerName)
+        {
+            string unitLine = (unitName ?? "").Trim();
+            string nameUp = (fullName ?? "").Trim().ToUpper();
+            string ageShort = ComputeAgeText(dob);
+            string patientLine = string.IsNullOrEmpty(ageShort) ? nameUp : (nameUp + " (" + ageShort + ")");
+            var items = new List<BarcodePrintItem>();
+            for (int i = 1; i <= 4; i++)
+            {
+                items.Add(new BarcodePrintItem
+                {
+                    Code = code,
+                    Title = unitLine,
+                    SubTitle = patientLine,
+                    AgeText = "",
+                    TubeIndex = i,
+                    TubeTotal = 4
+                });
+            }
+            PrintBatchWindows(items, printerName);
+        }
+
         public static void Print4LabelsWindows(string code, string patientName, string printerName)
         {
             var items = new List<BarcodePrintItem>();
@@ -116,9 +158,9 @@ namespace QLKhamsuckhoe
                     doc.PrinterSettings.PrinterName = printerName;
 
                 doc.DocumentName = "Barcode_" + items[0].Code;
-                // Khổ giấy tem 4 (2 cột x 2 hàng, ~80x50mm)
-                doc.DefaultPageSettings.PaperSize = new PaperSize("Barcode4Up", 315, 197);
-                doc.DefaultPageSettings.Margins = new Margins(2, 2, 2, 2);
+                // Khổ giấy tem 4 (2 cột x 2 hàng, thu gọn nhẹ ~75x46mm)
+                doc.DefaultPageSettings.PaperSize = new PaperSize("Barcode4Up", 295, 180);
+                doc.DefaultPageSettings.Margins = new Margins(8, 8, 6, 6);
                 doc.PrintController = new StandardPrintController();
 
                 doc.PrintPage += (s, ev) =>
@@ -129,12 +171,16 @@ namespace QLKhamsuckhoe
 
                     RectangleF page = new RectangleF(0, 0, ev.PageBounds.Width, ev.PageBounds.Height);
                     if (page.Width <= 0 || page.Height <= 0)
-                        page = new RectangleF(0, 0, 315, 197);
+                        page = new RectangleF(0, 0, 295, 180);
 
                     g.FillRectangle(Brushes.White, 0, 0, page.Width, page.Height);
 
-                    float cellW = page.Width / 2f;
-                    float cellH = page.Height / 2f;
+                    float outerPadX = 6f;
+                    float outerPadY = 5f;
+                    float usableW = page.Width - outerPadX * 2f;
+                    float usableH = page.Height - outerPadY * 2f;
+                    float cellW = usableW / 2f;
+                    float cellH = usableH / 2f;
 
                     for (int slot = 0; slot < 4; slot++)
                     {
@@ -143,7 +189,7 @@ namespace QLKhamsuckhoe
 
                         int col = slot % 2;
                         int row = slot / 2;
-                        var cell = new RectangleF(col * cellW, row * cellH, cellW, cellH);
+                        var cell = new RectangleF(outerPadX + col * cellW, outerPadY + row * cellH, cellW, cellH);
                         DrawSmallBarcodeLabel(g, cell, items[itemIdx]);
                     }
 
@@ -157,30 +203,78 @@ namespace QLKhamsuckhoe
 
         private static void DrawSmallBarcodeLabel(Graphics g, RectangleF cell, BarcodePrintItem item)
         {
-            float padX = cell.Width * 0.04f;
-            float topH = string.IsNullOrWhiteSpace(item.Title) ? 0f : cell.Height * 0.21f;
-            float botH = cell.Height * 0.22f;
-            float barTop = cell.Y + (topH > 0 ? topH + 1f : cell.Height * 0.08f);
-            float barH = Math.Max(14f, cell.Height - (barTop - cell.Y) - botH - 2f);
+            string fullCode = (item.Code ?? "").Trim();
+            string short3 = fullCode.Length >= 3 ? fullCode.Substring(fullCode.Length - 3) : fullCode;
 
-            if (!string.IsNullOrWhiteSpace(item.Title))
+            float padX = 4f;
+            float padY = 3f;
+            var inner = new RectangleF(cell.X + padX, cell.Y + padY, cell.Width - padX * 2f, cell.Height - padY * 2f);
+
+            float leftW = inner.Width * 0.29f;
+            float rightX = inner.X + leftW + 2f;
+            float rightW = inner.Width - leftW - 2f;
+            bool hasUnit = !string.IsNullOrWhiteSpace(item.Title);
+            bool hasPatient = !string.IsNullOrWhiteSpace(item.SubTitle);
+            float topH = (hasUnit || hasPatient) ? (inner.Height * 0.22f) : 0f;
+
+            if (hasPatient)
             {
-                using (var nameFont = new Font("Arial", 6.5f, FontStyle.Bold))
-                using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                // Đẩy dòng tên BN (tuổi) sát góc trái toàn tem, tên đơn vị bên phải
+                string patText = item.SubTitle.Trim().ToUpper();
+                string unitText = hasUnit ? item.Title.Trim() : "";
+                using (var patFont = new Font("Times New Roman", 6.5f, FontStyle.Bold))
+                using (var unitFont = new Font("Times New Roman", 6.0f, FontStyle.Regular))
+                using (var sfLeftPat = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                using (var sfRightUnit = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
-                    g.DrawString(item.Title.Trim(), nameFont, Brushes.Black,
-                        new RectangleF(cell.X + 2, cell.Y + 2, cell.Width - 4, topH), sf);
+                    if (string.IsNullOrEmpty(unitText))
+                    {
+                        g.DrawString(patText, patFont, Brushes.Black, new RectangleF(inner.X, inner.Y, inner.Width, topH), sfLeftPat);
+                    }
+                    else
+                    {
+                        float patMeasured = g.MeasureString(patText, patFont, 1000, sfLeftPat).Width + 3f;
+                        float patBoxW = Math.Min(patMeasured, inner.Width * 0.72f);
+                        float unitBoxW = Math.Max(0f, inner.Width - patBoxW);
+                        g.DrawString(patText, patFont, Brushes.Black, new RectangleF(inner.X, inner.Y, patBoxW, topH), sfLeftPat);
+                        if (unitBoxW > 12f)
+                            g.DrawString(unitText, unitFont, Brushes.Black, new RectangleF(inner.X + patBoxW, inner.Y, unitBoxW, topH), sfRightUnit);
+                    }
+                }
+            }
+            else if (hasUnit)
+            {
+                using (var unitFont = new Font("Times New Roman", 7.0f, FontStyle.Regular))
+                using (var sfUnit = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                {
+                    g.DrawString(item.Title.Trim(), unitFont, Brushes.Black,
+                        new RectangleF(rightX, inner.Y, rightW, topH), sfUnit);
                 }
             }
 
-            bool[] bars = EncodeCode128B(item.Code);
+            // Cột trái: in to đậm 3 số cuối ID (nếu có dòng bệnh nhân ở trên thì căn giữa phần bên dưới dòng đó)
+            float leftY = hasPatient ? (inner.Y + topH + 1f) : inner.Y;
+            float leftH = hasPatient ? (inner.Height - topH - 1f) : inner.Height;
+            var leftRect = new RectangleF(inner.X, leftY, leftW, leftH);
+            using (var bigFont = new Font("Times New Roman", 15.5f, FontStyle.Bold))
+            using (var sfLeft = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                g.DrawString(short3, bigFont, Brushes.Black, leftRect, sfLeft);
+            }
+
+            float botH = inner.Height * 0.24f;
+            float barTop = inner.Y + (topH > 0 ? topH + 2f : inner.Height * 0.08f);
+            float barH = Math.Max(12f, inner.Height - (barTop - inner.Y) - botH - 3f);
+
+            bool[] bars = EncodeCode128B(fullCode);
             if (bars.Length > 0)
             {
-                int quietModules = 8;
+                int quietModules = 6;
                 float totalModules = bars.Length + quietModules * 2;
-                float usableW = cell.Width - padX * 2;
-                float modW = usableW / totalModules;
-                float startX = cell.X + (cell.Width - totalModules * modW) / 2f + quietModules * modW;
+                float maxBarAreaW = rightW * 0.72f;
+                float modW = Math.Min(0.88f, maxBarAreaW / totalModules);
+                float totalDrawW = totalModules * modW;
+                float startX = rightX + (rightW - totalDrawW) / 2f + quietModules * modW;
 
                 int runStart = -1;
                 for (int i = 0; i <= bars.Length; i++)
@@ -200,14 +294,11 @@ namespace QLKhamsuckhoe
                 }
             }
 
-            using (var codeFont = new Font("Arial", 7.5f, FontStyle.Bold))
-            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            using (var codeFont = new Font("Times New Roman", 8.5f, FontStyle.Bold))
+            using (var sfCode = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
             {
-                string label = item.TubeTotal > 1
-                    ? string.Format("{0} ({1}/{2})", item.Code, item.TubeIndex, item.TubeTotal)
-                    : item.Code;
-                g.DrawString(label, codeFont, Brushes.Black,
-                    new RectangleF(cell.X + 2, cell.Bottom - botH - 1, cell.Width - 4, botH), sf);
+                g.DrawString(fullCode, codeFont, Brushes.Black,
+                    new RectangleF(rightX, inner.Bottom - botH, rightW, botH), sfCode);
             }
         }
 
