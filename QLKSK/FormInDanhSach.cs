@@ -329,6 +329,8 @@ namespace QLKhamsuckhoe
             this.Shown += (s, e) => syncWrapWidth();
 
             printDoc = new PrintDocument();
+            printDoc.DefaultPageSettings.Margins = new Margins(0, 0, 0, 0);
+            printDoc.OriginAtMargins = false;
             printDoc.BeginPrint += (s, e) => { printGroupIdx = 0; printRowIdx = 0; printFirstPage = true; };
             printDoc.PrintPage += PrintDoc_PrintPage;
 
@@ -799,8 +801,10 @@ namespace QLKhamsuckhoe
                     int contentId = pageId + 1;
                     int imgId = pageId + 2;
 
-                    double ptW = bmp.Width * 72.0 / 192.0;
-                    double ptH = bmp.Height * 72.0 / 192.0;
+                    double dpiX = bmp.HorizontalResolution > 10 ? bmp.HorizontalResolution : 288.0;
+                    double dpiY = bmp.VerticalResolution > 10 ? bmp.VerticalResolution : 288.0;
+                    double ptW = bmp.Width * 72.0 / dpiX;
+                    double ptH = bmp.Height * 72.0 / dpiY;
                     string ptWStr = ptW.ToString("0.##", CultureInfo.InvariantCulture);
                     string ptHStr = ptH.ToString("0.##", CultureInfo.InvariantCulture);
 
@@ -822,7 +826,23 @@ namespace QLKhamsuckhoe
                     byte[] jpgBytes;
                     using (var msJpg = new MemoryStream())
                     {
-                        bmp.Save(msJpg, ImageFormat.Jpeg);
+                        ImageCodecInfo jpgCodec = null;
+                        foreach (var c in ImageCodecInfo.GetImageEncoders())
+                        {
+                            if (c.FormatID == ImageFormat.Jpeg.Guid) { jpgCodec = c; break; }
+                        }
+                        if (jpgCodec != null)
+                        {
+                            using (var ep = new EncoderParameters(1))
+                            {
+                                ep.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 100L);
+                                bmp.Save(msJpg, jpgCodec, ep);
+                            }
+                        }
+                        else
+                        {
+                            bmp.Save(msJpg, ImageFormat.Jpeg);
+                        }
                         jpgBytes = msJpg.ToArray();
                     }
                     var imgObj = new MemoryStream();
@@ -865,6 +885,8 @@ namespace QLKhamsuckhoe
                     return;
                 }
                 printDoc.DefaultPageSettings.Landscape = IsLandscapeActive();
+                printDoc.DefaultPageSettings.Margins = new Margins(0, 0, 0, 0);
+                printDoc.OriginAtMargins = false;
                 using (var dlg = new PrintDialog { Document = printDoc })
                 {
                     if (dlg.ShowDialog(this) == DialogResult.OK)
@@ -879,7 +901,10 @@ namespace QLKhamsuckhoe
 
         private void PrintDoc_PrintPage(object sender, PrintPageEventArgs e)
         {
-            e.HasMorePages = DrawPagesMultiGroup(e.Graphics, e.MarginBounds, ref printGroupIdx, ref printRowIdx, ref printFirstPage, null);
+            var pb = e.PageBounds;
+            int m = 36;
+            var compactMargin = new Rectangle(pb.Left + m, pb.Top + m, Math.Max(100, pb.Width - m * 2), Math.Max(100, pb.Height - m * 2));
+            e.HasMorePages = DrawPagesMultiGroup(e.Graphics, compactMargin, ref printGroupIdx, ref printRowIdx, ref printFirstPage, null);
         }
 
         private string FormatDobForPrint(string raw)
@@ -902,16 +927,17 @@ namespace QLKhamsuckhoe
             int gIdx = 0, rIdx = 0;
             bool firstPage = true;
             int safety = 0;
+            const int pdfScale = 3;
             do
             {
-                var bmp = new Bitmap(baseW * 2, baseH * 2);
-                bmp.SetResolution(192f, 192f);
+                var bmp = new Bitmap(baseW * pdfScale, baseH * pdfScale);
+                bmp.SetResolution(96f * pdfScale, 96f * pdfScale);
                 using (Graphics g = Graphics.FromImage(bmp))
                 {
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.SmoothingMode = SmoothingMode.HighQuality;
                     g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
                     g.Clear(Color.White);
-                    g.ScaleTransform(2f, 2f);
+                    g.ScaleTransform(pdfScale, pdfScale);
                     bool hasMore = DrawPagesMultiGroup(g, margin, ref gIdx, ref rIdx, ref firstPage, null);
                     list.Add(bmp);
                     if (!hasMore) break;
