@@ -24,6 +24,7 @@ namespace QLKhamsuckhoe
         private Button btnXuatExcel;
         private Button btnInDanhSach;
         private Button btnInBarcodeRow;
+        private Button btnKhopHis;
 
         private CheckBox chkAutoId;
         private TextBox txtAutoStartId;
@@ -339,7 +340,18 @@ namespace QLKhamsuckhoe
             grp.Controls.Add(btnXoa);
             grp.Controls.Add(btnXuatExcel);
             grp.Controls.Add(btnInDanhSach);
+            btnKhopHis = new Button
+            {
+                Text = "Khớp với HIS",
+                Location = new Point(756, y3),
+                Size = new Size(135, 36),
+                Font = btnFont,
+                UseVisualStyleBackColor = true
+            };
+            btnKhopHis.Click += BtnKhopHis_Click;
+
             grp.Controls.Add(btnInBarcodeRow);
+            grp.Controls.Add(btnKhopHis);
 
             // Hàng 4: Checkbox Tạo ID tự động & mã ID bắt đầu cùng khung Thông tin
             int y4 = 176;
@@ -835,6 +847,26 @@ namespace QLKhamsuckhoe
             using (var dlg = new FormMaDonVi())
                 dlg.ShowDialog(this);
             AutoFillUnitFromId(txtStt.Text);
+        }
+
+        private void BtnKhopHis_Click(object sender, EventArgs e)
+        {
+            if (dgvDanhSach.Rows.Count == 0)
+            {
+                MessageBox.Show("Danh sách đang trống, chưa có bệnh nhân để khớp với HIS.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            try
+            {
+                this.WindowState = FormWindowState.Minimized;
+                using (var dlg = new FormKhopHis(dgvDanhSach))
+                    dlg.ShowDialog();
+            }
+            finally
+            {
+                this.WindowState = FormWindowState.Normal;
+                this.Activate();
+            }
         }
 
         private void OpenAboutPopup(object sender, EventArgs e)
