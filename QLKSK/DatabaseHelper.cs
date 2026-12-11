@@ -375,24 +375,33 @@ namespace QLKhamsuckhoe
             }
         }
 
-        public static DataTable SearchPatients(DateTime fromDate, DateTime toDate, string keyword)
+        public static DataTable SearchPatients(DateTime fromDate, DateTime toDate, string keyword, bool unitCodePrefixOnly = false)
         {
             string fromIso = fromDate.ToString("yyyy-MM-dd");
             string toIso = toDate.ToString("yyyy-MM-dd");
-            string kw = "%" + (keyword ?? "").Trim() + "%";
+            string kwRaw = (keyword ?? "").Trim();
+            string kw = unitCodePrefixOnly ? (kwRaw + "%") : ("%" + kwRaw + "%");
 
             var dt = new DataTable();
             using (var conn = OpenConn())
             using (var cmd = conn.CreateCommand())
             {
-                cmd.CommandText = @"
+                cmd.CommandText = unitCodePrefixOnly
+                    ? @"
                     SELECT id, stt, full_name, dob, gender, id_card, address, unit_name, work_date, note
                     FROM patients
                     WHERE work_date >= @from AND work_date <= @to
-                      AND (@kw = '%%' OR stt LIKE @kw OR full_name LIKE @kw OR id_card LIKE @kw OR unit_name LIKE @kw OR address LIKE @kw)
+                      AND (@kwRaw = '' OR stt LIKE @kw)
+                    ORDER BY id DESC"
+                    : @"
+                    SELECT id, stt, full_name, dob, gender, id_card, address, unit_name, work_date, note
+                    FROM patients
+                    WHERE work_date >= @from AND work_date <= @to
+                      AND (@kwRaw = '' OR stt LIKE @kw OR full_name LIKE @kw OR id_card LIKE @kw OR unit_name LIKE @kw OR address LIKE @kw)
                     ORDER BY id DESC";
                 cmd.Parameters.AddWithValue("@from", fromIso);
                 cmd.Parameters.AddWithValue("@to", toIso);
+                cmd.Parameters.AddWithValue("@kwRaw", kwRaw);
                 cmd.Parameters.AddWithValue("@kw", kw);
 
                 using (var adapter = new SQLiteDataAdapter(cmd))
