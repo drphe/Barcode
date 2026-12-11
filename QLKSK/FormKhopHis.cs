@@ -1,16 +1,17 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Data;
+using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Automation;
 using System.Windows.Forms;
+using ExcelDataReader;
 
 namespace QLKhamsuckhoe
 {
@@ -25,19 +26,11 @@ namespace QLKhamsuckhoe
             public string Cccd { get; set; }
         }
 
-        private class HisGridRowInfo
-        {
-            public string MaKcb { get; set; }
-            public string HoTen { get; set; }
-            public string SoCmnd { get; set; }
-            public string Tuoi { get; set; }
-            public string RawText { get; set; }
-        }
-
         private readonly List<HisPatientItem> allItems = new List<HisPatientItem>();
         private TabControl tabMain;
         private Button btnStart;
         private Button btnStop;
+        private Button btnLoadExcel;
         private Button btnClose;
         private Label lblStatus;
         private Label lblCurrentPatient;
@@ -52,21 +45,14 @@ namespace QLKhamsuckhoe
 
         private CancellationTokenSource cts;
         private bool isRunning = false;
-        private Point? savedCccdClickPoint = null;
+
+        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct RECT
         {
             public int Left, Top, Right, Bottom;
         }
-
-        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-
-        [DllImport("user32.dll")]
-        private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
-
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-        private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
 
         [DllImport("user32.dll")]
         private static extern bool IsWindowVisible(IntPtr hWnd);
@@ -78,7 +64,10 @@ namespace QLKhamsuckhoe
         private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
         [DllImport("user32.dll")]
-        private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+        [DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        private static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
 
         [DllImport("user32.dll")]
         private static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
@@ -86,26 +75,15 @@ namespace QLKhamsuckhoe
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
-        [DllImport("user32.dll")]
-        private static extern IntPtr GetForegroundWindow();
-
-        private const uint GW_HWNDNEXT = 2;
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
 
         [DllImport("user32.dll")]
-        private static extern bool SetForegroundWindow(IntPtr hWnd);
-
-        [DllImport("user32.dll")]
-        private static extern bool SetCursorPos(int X, int Y);
-
-        [DllImport("user32.dll")]
-        private static extern bool GetCursorPos(out Point lpPoint);
-
-        [DllImport("user32.dll")]
-        private static extern void mouse_event(uint dwFlags, int dx, int dy, uint dwData, UIntPtr dwExtraInfo);
+        private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
         private const int SW_RESTORE = 9;
-        private const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
-        private const uint MOUSEEVENTF_LEFTUP = 0x0004;
+        private const int SW_SHOW = 5;
+        private const uint GW_HWNDNEXT = 2;
 
         public FormKhopHis(DataGridView sourceGrid)
         {
@@ -124,6 +102,7 @@ namespace QLKhamsuckhoe
 
         private void LoadPatientsFromGrid(DataGridView dgv)
         {
+            allItems.Clear();
             if (dgv == null) return;
             foreach (DataGridViewRow r in dgv.Rows)
             {
@@ -151,7 +130,7 @@ namespace QLKhamsuckhoe
         private void BuildUI()
         {
             this.Text = "Khớp Barcode với HIS";
-            this.Size = new Size(640, 560);
+            this.Size = new Size(650, 565);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
@@ -189,9 +168,9 @@ namespace QLKhamsuckhoe
 
             var lblGuide = new Label
             {
-                Text = "Mở sẵn VIETTEL-HIS [Nhận bệnh phẩm], bấm Bắt đầu để tự nhảy chuột vào ô CCCD và dò bảng.",
+                Text = "Mở sẵn VIETTEL-HIS [Nhận bệnh phẩm] (không tích ô bên cạnh kính lúp), rồi bấm Bắt đầu.",
                 Location = new Point(12, 10),
-                Size = new Size(595, 24),
+                Size = new Size(605, 24),
                 ForeColor = Color.DarkBlue,
                 Font = new Font("Times New Roman", 11f, FontStyle.Italic)
             };
@@ -202,7 +181,7 @@ namespace QLKhamsuckhoe
             {
                 Text = "Bắt đầu khớp tự động",
                 Location = new Point(12, 40),
-                Size = new Size(205, 36),
+                Size = new Size(195, 36),
                 Font = btnFont,
                 BackColor = Color.FromArgb(22, 163, 74),
                 ForeColor = Color.White,
@@ -213,18 +192,28 @@ namespace QLKhamsuckhoe
             btnStop = new Button
             {
                 Text = "Dừng",
-                Location = new Point(225, 40),
-                Size = new Size(85, 36),
+                Location = new Point(214, 40),
+                Size = new Size(78, 36),
                 Font = btnFont,
                 Enabled = false,
                 UseVisualStyleBackColor = true
             };
             btnStop.Click += (s, e) => { if (cts != null) cts.Cancel(); };
 
+            btnLoadExcel = new Button
+            {
+                Text = "Load Excel...",
+                Location = new Point(300, 40),
+                Size = new Size(132, 36),
+                Font = btnFont,
+                UseVisualStyleBackColor = true
+            };
+            btnLoadExcel.Click += BtnLoadExcel_Click;
+
             btnClose = new Button
             {
                 Text = "Đóng",
-                Location = new Point(518, 40),
+                Location = new Point(528, 40),
                 Size = new Size(88, 36),
                 Font = btnFont,
                 UseVisualStyleBackColor = true
@@ -233,13 +222,14 @@ namespace QLKhamsuckhoe
 
             page.Controls.Add(btnStart);
             page.Controls.Add(btnStop);
+            page.Controls.Add(btnLoadExcel);
             page.Controls.Add(btnClose);
 
             lblStatus = new Label
             {
                 Text = "Trạng thái: Sẵn sàng",
                 Location = new Point(12, 84),
-                Size = new Size(595, 22),
+                Size = new Size(605, 22),
                 Font = new Font("Times New Roman", 11.5f, FontStyle.Bold),
                 ForeColor = Color.FromArgb(30, 64, 175)
             };
@@ -249,14 +239,14 @@ namespace QLKhamsuckhoe
             {
                 Text = "Bệnh nhân đang khớp",
                 Location = new Point(12, 112),
-                Size = new Size(594, 86),
+                Size = new Size(604, 86),
                 Font = new Font("Times New Roman", 11.5f, FontStyle.Bold)
             };
             lblCurrentPatient = new Label
             {
                 Text = "Chưa bắt đầu...",
                 Location = new Point(12, 26),
-                Size = new Size(570, 50),
+                Size = new Size(580, 50),
                 Font = new Font("Times New Roman", 11.5f, FontStyle.Regular)
             };
             grpCurrent.Controls.Add(lblCurrentPatient);
@@ -274,7 +264,7 @@ namespace QLKhamsuckhoe
             prgProgress = new ProgressBar
             {
                 Location = new Point(12, 230),
-                Size = new Size(594, 22),
+                Size = new Size(604, 22),
                 Minimum = 0,
                 Maximum = 100,
                 Value = 0
@@ -285,14 +275,14 @@ namespace QLKhamsuckhoe
             {
                 Text = "Danh sách lỗi",
                 Location = new Point(12, 260),
-                Size = new Size(594, 225),
+                Size = new Size(604, 228),
                 Font = new Font("Times New Roman", 11.5f, FontStyle.Bold)
             };
 
             dgvErrors = new DataGridView
             {
                 Location = new Point(8, 24),
-                Size = new Size(578, 154),
+                Size = new Size(588, 156),
                 ReadOnly = true,
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
@@ -317,7 +307,7 @@ namespace QLKhamsuckhoe
             btnClearErrors = new Button
             {
                 Text = "Xóa danh sách lỗi",
-                Location = new Point(428, 184),
+                Location = new Point(438, 186),
                 Size = new Size(158, 32),
                 Font = new Font("Times New Roman", 11f, FontStyle.Bold),
                 UseVisualStyleBackColor = true
@@ -332,25 +322,28 @@ namespace QLKhamsuckhoe
         {
             page.BackColor = SystemColors.Control;
 
-            var btnAll = new Button { Text = "Chọn tất cả", Location = new Point(10, 10), Size = new Size(105, 30), UseVisualStyleBackColor = true };
+            var btnAll = new Button { Text = "Chọn tất cả", Location = new Point(10, 10), Size = new Size(100, 30), UseVisualStyleBackColor = true };
             btnAll.Click += (s, e) => { SetAllSelected(true); };
-            var btnNone = new Button { Text = "Bỏ chọn", Location = new Point(122, 10), Size = new Size(88, 30), UseVisualStyleBackColor = true };
+            var btnNone = new Button { Text = "Bỏ chọn", Location = new Point(116, 10), Size = new Size(82, 30), UseVisualStyleBackColor = true };
             btnNone.Click += (s, e) => { SetAllSelected(false); };
+            var btnLoadTab = new Button { Text = "Load Excel", Location = new Point(204, 10), Size = new Size(98, 30), Font = new Font("Times New Roman", 11f, FontStyle.Bold), UseVisualStyleBackColor = true };
+            btnLoadTab.Click += BtnLoadExcel_Click;
 
             page.Controls.Add(btnAll);
             page.Controls.Add(btnNone);
+            page.Controls.Add(btnLoadTab);
 
-            page.Controls.Add(new Label { Text = "Tìm:", Location = new Point(220, 15), AutoSize = true });
-            txtSearchList = new TextBox { Location = new Point(262, 11), Width = 175 };
+            page.Controls.Add(new Label { Text = "Tìm:", Location = new Point(308, 15), AutoSize = true });
+            txtSearchList = new TextBox { Location = new Point(348, 11), Width = 128 };
             txtSearchList.TextChanged += (s, e) => RefreshPatientListGrid();
             page.Controls.Add(txtSearchList);
 
             lblSelectedCount = new Label
             {
                 Text = "Đã chọn: 0",
-                Location = new Point(448, 15),
-                Size = new Size(158, 24),
-                Font = new Font("Times New Roman", 11.5f, FontStyle.Bold),
+                Location = new Point(482, 15),
+                Size = new Size(138, 24),
+                Font = new Font("Times New Roman", 11f, FontStyle.Bold),
                 ForeColor = Color.DarkRed
             };
             page.Controls.Add(lblSelectedCount);
@@ -358,7 +351,7 @@ namespace QLKhamsuckhoe
             dgvPatients = new DataGridView
             {
                 Location = new Point(10, 48),
-                Size = new Size(596, 434),
+                Size = new Size(606, 438),
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
                 RowHeadersVisible = false,
@@ -368,7 +361,7 @@ namespace QLKhamsuckhoe
                 ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.EnableResizing,
                 ColumnHeadersHeight = 34
             };
-            dgvPatients.ColumnHeadersDefaultCellStyle.Font = new Font("Times New Roman", 11f, FontStyle.Bold);
+            dgvPatients.ColumnHeadersDefaultCellStyle.Font = new Font("Times New Roman", 11.5f, FontStyle.Bold);
 
             var colChk = new DataGridViewCheckBoxColumn { Name = "Selected", HeaderText = "Chọn", FillWeight = 12 };
             dgvPatients.Columns.Add(colChk);
@@ -402,6 +395,113 @@ namespace QLKhamsuckhoe
             };
 
             page.Controls.Add(dgvPatients);
+        }
+
+        private void BtnLoadExcel_Click(object sender, EventArgs e)
+        {
+            if (isRunning) return;
+            using (var ofd = new OpenFileDialog
+            {
+                Filter = "Excel Files|*.xlsx;*.xls;*.xlsm;*.csv",
+                Title = "Chọn file Excel danh sách cần khớp HIS"
+            })
+            {
+                if (ofd.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    var loaded = ReadPatientsFromExcel(ofd.FileName);
+                    if (loaded.Count == 0)
+                    {
+                        MessageBox.Show(this, "Không tìm thấy dòng bệnh nhân hợp lệ trong file Excel.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                    allItems.Clear();
+                    allItems.AddRange(loaded);
+                    if (txtSearchList != null) txtSearchList.Text = "";
+                    RefreshPatientListGrid();
+                    tabMain.SelectedIndex = 1;
+                    lblStatus.Text = string.Format("Đã nạp {0} bệnh nhân từ Excel.", allItems.Count);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Lỗi đọc file Excel: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+        }
+
+        private static string FormatCellVal(object val)
+        {
+            if (val == null || val == DBNull.Value) return "";
+            if (val is DateTime dt) return dt.ToString("dd/MM/yyyy");
+            if (val is double d)
+            {
+                if (Math.Abs(d - Math.Round(d)) < 1e-9)
+                    return Math.Round(d).ToString("0", CultureInfo.InvariantCulture);
+                return d.ToString(CultureInfo.InvariantCulture);
+            }
+            return val.ToString().Trim();
+        }
+
+        private static List<HisPatientItem> ReadPatientsFromExcel(string filePath)
+        {
+            var list = new List<HisPatientItem>();
+            using (var stream = File.Open(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                IExcelDataReader reader = string.Equals(Path.GetExtension(filePath), ".csv", StringComparison.OrdinalIgnoreCase)
+                    ? ExcelReaderFactory.CreateCsvReader(stream)
+                    : ExcelReaderFactory.CreateReader(stream);
+
+                using (reader)
+                {
+                    var ds = reader.AsDataSet();
+                    if (ds.Tables.Count == 0) return list;
+                    DataTable dt = ds.Tables.Contains("DATA") ? ds.Tables["DATA"] : ds.Tables[0];
+                    if (dt.Rows.Count <= 1) return list;
+
+                    // Thử nhận diện cột theo dòng tiêu đề (dòng 0)
+                    int colBarcode = -1, colName = -1, colDob = -1, colCccd = -1;
+                    for (int c = 0; c < dt.Columns.Count; c++)
+                    {
+                        string h = FormatCellVal(dt.Rows[0][c]).ToUpperInvariant();
+                        if (colBarcode < 0 && (h == "STT" || h.Contains("BARCODE") || h.Contains("MÃ ID") || h.Contains("MA ID")))
+                            colBarcode = c;
+                        else if (colName < 0 && (h.Contains("HỌ VÀ TÊN") || h.Contains("HO VA TEN") || h.Contains("HỌ TÊN") || h == "TÊN"))
+                            colName = c;
+                        else if (colDob < 0 && (h.Contains("NGÀY SINH") || h.Contains("NĂM SINH") || h == "NS"))
+                            colDob = c;
+                        else if (colCccd < 0 && (h.Contains("CCCD") || h.Contains("CMND")))
+                            colCccd = c;
+                    }
+
+                    // Fallback giống phần mềm KhopHis cũ: Cột A(0)=Barcode, B(1)=Tên, F(5)=CCCD
+                    if (colBarcode < 0) colBarcode = 0;
+                    if (colName < 0) colName = dt.Columns.Count > 1 ? 1 : 0;
+                    if (colCccd < 0) colCccd = dt.Columns.Count > 5 ? 5 : -1;
+
+                    for (int r = 1; r < dt.Rows.Count; r++)
+                    {
+                        DataRow row = dt.Rows[r];
+                        string code = colBarcode >= 0 && colBarcode < dt.Columns.Count ? FormatCellVal(row[colBarcode]) : "";
+                        string name = colName >= 0 && colName < dt.Columns.Count ? FormatCellVal(row[colName]) : "";
+                        string dob = colDob >= 0 && colDob < dt.Columns.Count ? FormatCellVal(row[colDob]) : "";
+                        string cccd = colCccd >= 0 && colCccd < dt.Columns.Count ? FormatCellVal(row[colCccd]) : "";
+
+                        if (string.IsNullOrWhiteSpace(code) && string.IsNullOrWhiteSpace(name)) continue;
+                        var m = Regex.Match(dob, @"(\d{4})");
+                        string year = m.Success ? m.Groups[1].Value : dob;
+
+                        list.Add(new HisPatientItem
+                        {
+                            Selected = !string.IsNullOrWhiteSpace(code) && !string.IsNullOrWhiteSpace(cccd),
+                            Barcode = code,
+                            FullName = name.ToUpper(),
+                            BirthYear = year,
+                            Cccd = cccd
+                        });
+                    }
+                }
+            }
+            return list;
         }
 
         private void RefreshPatientListGrid()
@@ -467,6 +567,8 @@ namespace QLKhamsuckhoe
         private void AppendError(HisPatientItem item, string reason)
         {
             dgvErrors.Rows.Add(item.Barcode, item.FullName, item.Cccd, reason);
+            if (dgvErrors.Rows.Count > 0)
+                dgvErrors.FirstDisplayedScrollingRowIndex = dgvErrors.Rows.Count - 1;
             string line = string.Format("{0}\t{1}\t{2}\t{3}",
                 (item.Barcode ?? "").Replace("\t", " "),
                 (item.FullName ?? "").Replace("\t", " "),
@@ -484,10 +586,24 @@ namespace QLKhamsuckhoe
 
         private IntPtr FindHisWindow()
         {
-            uint myPid = (uint)Process.GetCurrentProcess().Id;
-            IntPtr firstOther = IntPtr.Zero;
+            // Cách 1: Tìm theo Process có tiêu đề VIETTEL-HIS giống phần mềm KhopHis cũ
+            try
+            {
+                foreach (Process proc in Process.GetProcesses())
+                {
+                    string t = proc.MainWindowTitle ?? "";
+                    if (t.IndexOf("VIETTEL-HIS", StringComparison.OrdinalIgnoreCase) >= 0
+                        || t.IndexOf("NHẬN BỆNH PHẨM", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        if (proc.MainWindowHandle != IntPtr.Zero)
+                            return proc.MainWindowHandle;
+                    }
+                }
+            }
+            catch { }
 
-            // Duyệt theo thứ tự Z-order ngay phía sau cửa sổ Khớp HIS
+            // Cách 2: Lấy cửa sổ ngay phía sau popup Khớp HIS (bỏ qua chính TubeCode)
+            uint myPid = (uint)Process.GetCurrentProcess().Id;
             IntPtr h = GetWindow(this.Handle, GW_HWNDNEXT);
             while (h != IntPtr.Zero)
             {
@@ -504,137 +620,26 @@ namespace QLKhamsuckhoe
                         GetWindowRect(h, out rc);
                         int w = rc.Right - rc.Left;
                         int hh = rc.Bottom - rc.Top;
-
                         if (!string.IsNullOrEmpty(title) && w >= 300 && hh >= 200
                             && !title.Equals("Program Manager", StringComparison.OrdinalIgnoreCase))
                         {
-                            if (firstOther == IntPtr.Zero)
-                                firstOther = h;
-
-                            string upper = title.ToUpperInvariant();
-                            if (upper.Contains("VIETTEL") || upper.Contains("HIS") || upper.Contains("NHẬN BỆNH PHẨM"))
-                                return h;
+                            return h;
                         }
                     }
                 }
                 h = GetWindow(h, GW_HWNDNEXT);
             }
-
-            return firstOther;
+            return IntPtr.Zero;
         }
 
-        private static void ClickAtPoint(Point pt)
+        private void FocusVaHienThiCuaSoHis(IntPtr hisHwnd)
         {
-            SetCursorPos(pt.X, pt.Y);
-            Thread.Sleep(60);
-            mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, UIntPtr.Zero);
-            Thread.Sleep(30);
-            mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, UIntPtr.Zero);
-            Thread.Sleep(60);
-        }
-
-        private Point? DetectCccdSearchBoxPoint(IntPtr hisHwnd)
-        {
-            try
-            {
-                var root = AutomationElement.FromHandle(hisHwnd);
-                if (root == null) return null;
-
-                RECT winRect;
-                GetWindowRect(hisHwnd, out winRect);
-                double winH = Math.Max(1, winRect.Bottom - winRect.Top);
-                double winW = Math.Max(1, winRect.Right - winRect.Left);
-
-                // 1. Tìm ô ComboBox/Text có chữ "CCCD" hoặc "CMND" ở thanh tìm kiếm phía dưới
-                System.Windows.Rect? cccdLabelRect = null;
-                var allCond = new OrCondition(
-                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ComboBox),
-                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text));
-                var labels = root.FindAll(TreeScope.Descendants, allCond);
-                foreach (AutomationElement el in labels)
-                {
-                    try
-                    {
-                        string nm = (el.Current.Name ?? "").Trim().ToUpperInvariant();
-                        object valObj;
-                        string val = "";
-                        if (el.TryGetCurrentPattern(ValuePattern.Pattern, out valObj))
-                            val = (((ValuePattern)valObj).Current.Value ?? "").Trim().ToUpperInvariant();
-                        if (nm == "CCCD" || val == "CCCD" || nm.Contains("CCCD") || val.Contains("CCCD"))
-                        {
-                            var r = el.Current.BoundingRectangle;
-                            if (!r.IsEmpty && r.Top > winRect.Top + winH * 0.55)
-                            {
-                                cccdLabelRect = r;
-                                break;
-                            }
-                        }
-                    }
-                    catch { }
-                }
-
-                // 2. Tìm các ô Edit trong cửa sổ HIS
-                var edits = root.FindAll(TreeScope.Descendants,
-                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit));
-
-                if (cccdLabelRect.HasValue)
-                {
-                    var lr = cccdLabelRect.Value;
-                    AutomationElement bestEdit = null;
-                    double bestDist = double.MaxValue;
-                    foreach (AutomationElement ed in edits)
-                    {
-                        try
-                        {
-                            var r = ed.Current.BoundingRectangle;
-                            if (r.IsEmpty || r.Width < 80 || r.Height < 12) continue;
-                            if (Math.Abs(r.Top - lr.Top) <= 35 && r.Left >= lr.Right - 15)
-                            {
-                                double dist = r.Left - lr.Right;
-                                if (dist < bestDist)
-                                {
-                                    bestDist = dist;
-                                    bestEdit = ed;
-                                }
-                            }
-                        }
-                        catch { }
-                    }
-                    if (bestEdit != null)
-                    {
-                        var br = bestEdit.Current.BoundingRectangle;
-                        return new Point((int)(br.Left + Math.Min(br.Width * 0.35, 80)), (int)(br.Top + br.Height / 2));
-                    }
-                }
-
-                // 3. Fallback: tìm ô Edit dài nằm ở góc dưới bên trái (thanh tìm kiếm CCCD)
-                AutomationElement bottomLeftEdit = null;
-                double maxTop = -1;
-                foreach (AutomationElement ed in edits)
-                {
-                    try
-                    {
-                        var r = ed.Current.BoundingRectangle;
-                        if (r.IsEmpty || r.Width < 110 || r.Height < 12 || r.Height > 45) continue;
-                        if (r.Top > winRect.Top + winH * 0.72 && r.Left < winRect.Left + winW * 0.55)
-                        {
-                            if (r.Top > maxTop)
-                            {
-                                maxTop = r.Top;
-                                bottomLeftEdit = ed;
-                            }
-                        }
-                    }
-                    catch { }
-                }
-                if (bottomLeftEdit != null)
-                {
-                    var br = bottomLeftEdit.Current.BoundingRectangle;
-                    return new Point((int)(br.Left + Math.Min(br.Width * 0.35, 80)), (int)(br.Top + br.Height / 2));
-                }
-            }
-            catch { }
-            return null;
+            if (hisHwnd == IntPtr.Zero) return;
+            if (IsIconic(hisHwnd))
+                ShowWindow(hisHwnd, SW_RESTORE);
+            else
+                ShowWindow(hisHwnd, SW_SHOW);
+            SetForegroundWindow(hisHwnd);
         }
 
         private async void BtnStart_Click(object sender, EventArgs e)
@@ -646,13 +651,21 @@ namespace QLKhamsuckhoe
 
             if (targets.Count == 0)
             {
-                MessageBox.Show("Vui lòng chọn ít nhất 1 bệnh nhân ở tab Danh sách.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, "Vui lòng chọn ít nhất 1 bệnh nhân ở tab Danh sách.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 tabMain.SelectedIndex = 1;
+                return;
+            }
+
+            IntPtr hisHwnd = FindHisWindow();
+            if (hisHwnd == IntPtr.Zero)
+            {
+                MessageBox.Show(this, "Không tìm thấy cửa sổ VIETTEL-HIS đang mở phía sau.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             isRunning = true;
             btnStart.Enabled = false;
+            btnLoadExcel.Enabled = false;
             btnStop.Enabled = true;
             cts = new CancellationTokenSource();
             var token = cts.Token;
@@ -662,31 +675,12 @@ namespace QLKhamsuckhoe
 
             try
             {
-                lblStatus.Text = "Đang tìm cửa sổ VIETTEL-HIS và ô nhập CCCD...";
-                IntPtr hisHwnd = FindHisWindow();
-                if (hisHwnd == IntPtr.Zero)
-                {
-                    lblStatus.Text = "Không tìm thấy cửa sổ VIETTEL-HIS!";
-                    MessageBox.Show("Không tìm thấy cửa sổ phần mềm VIETTEL-HIS đang mở.\nVui lòng mở màn hình [Nhận bệnh phẩm] rồi thử lại.",
-                        "Không thấy HIS", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
-
-                if (IsIconic(hisHwnd))
-                    ShowWindow(hisHwnd, SW_RESTORE);
-                SetForegroundWindow(hisHwnd);
+                // Đưa cửa sổ VIETTEL-HIS lên trước và bấm F3 nhảy vào ô tìm kiếm CCCD
+                lblStatus.Text = "Đang chuyển sang VIETTEL-HIS (F3)...";
+                FocusVaHienThiCuaSoHis(hisHwnd);
+                await Task.Delay(250, token);
+                SendKeys.SendWait("{F3}");
                 await Task.Delay(200, token);
-
-                Point? cccdPt = DetectCccdSearchBoxPoint(hisHwnd);
-                if (cccdPt.HasValue)
-                {
-                    savedCccdClickPoint = cccdPt.Value;
-                    ClickAtPoint(savedCccdClickPoint.Value);
-                }
-                else if (savedCccdClickPoint.HasValue)
-                {
-                    ClickAtPoint(savedCccdClickPoint.Value);
-                }
 
                 for (int i = 0; i < targets.Count; i++)
                 {
@@ -695,14 +689,90 @@ namespace QLKhamsuckhoe
                     lblCurrentPatient.Text = string.Format("Họ tên: {0}  ({1})\nBarcode: {2}   |   CCCD: {3}",
                         p.FullName, p.BirthYear, p.Barcode, p.Cccd);
                     lblProgressText.Text = string.Format("Tiến trình: {0} / {1}", i + 1, targets.Count);
-                    lblStatus.Text = "Đang điền CCCD và dò bảng thông tin trên HIS...";
+                    lblStatus.Text = "Đang tìm CCCD và đối chiếu tên trên HIS...";
 
-                    string errReason = await Task.Run(() => ProcessOneOnHis(hisHwnd, savedCccdClickPoint, p), token);
-                    if (!string.IsNullOrEmpty(errReason))
-                        AppendError(p, errReason);
+                    FocusVaHienThiCuaSoHis(hisHwnd);
+                    await Task.Delay(100, token);
 
+                    // ==== BƯỚC 1: PASTE CCCD (CHƯA ENTER VỘI) ====
+                    string kytu = string.IsNullOrWhiteSpace(p.Cccd) ? "Không có CCCD" : p.Cccd.Trim();
+                    try { Clipboard.SetText(kytu); } catch { }
+                    SendKeys.SendWait("^v");
+                    await Task.Delay(500, token);
+
+                    // ==== BƯỚC 2: DI CHUYỂN QUA Ô HỌ TÊN VÀ COPY (+{TAB} -> {TAB} -> ^c) ====
+                    try { Clipboard.Clear(); } catch { }
+                    SendKeys.SendWait("+{TAB}");
+                    await Task.Delay(100, token);
+                    SendKeys.SendWait("{TAB}");
+                    await Task.Delay(100, token);
+                    SendKeys.SendWait("^c");
+                    await Task.Delay(200, token);
+
+                    string tenTuHIS = "";
+                    try { tenTuHIS = Clipboard.GetText().Trim(); } catch { }
+
+                    // ==== BƯỚC 3: ĐỐI SOÁT TÊN ====
+                    string tenHISChuan = tenTuHIS.ToLower().Replace(" ", "");
+                    string tenExcelChuan = (p.FullName ?? "").ToLower().Replace(" ", "");
+
+                    if (string.IsNullOrEmpty(tenHISChuan))
+                    {
+                        AppendError(p, "Không tìm thấy CCCD trên HIS");
+                        Console.Beep(2000, 300);
+                        await Task.Delay(300, token);
+                        FocusVaHienThiCuaSoHis(hisHwnd);
+                        SendKeys.SendWait("{F3}");
+                        prgProgress.Value = i + 1;
+                        continue;
+                    }
+
+                    if (!string.IsNullOrEmpty(tenExcelChuan) && !tenHISChuan.Contains(tenExcelChuan))
+                    {
+                        AppendError(p, string.Format("Sai tên (HIS: {0})", tenTuHIS));
+                        Console.Beep(2500, 300);
+                        await Task.Delay(300, token);
+                        FocusVaHienThiCuaSoHis(hisHwnd);
+                        SendKeys.SendWait("{F3}");
+                        prgProgress.Value = i + 1;
+                        continue;
+                    }
+
+                    // ==== BƯỚC 4: ĐÚNG TÊN -> ENTER MỞ CỬA SỔ "Khớp barcode" ====
+                    SendKeys.SendWait("{ENTER}^a");
+                    await Task.Delay(300, token);
+
+                    bool xuatHienCuaSo = false;
+                    for (int check = 0; check < 12; check++)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        await Task.Delay(100, token);
+                        IntPtr dialogHandle = FindWindow(null, "Khớp barcode");
+                        if (dialogHandle != IntPtr.Zero)
+                        {
+                            xuatHienCuaSo = true;
+                            break;
+                        }
+                    }
+
+                    if (xuatHienCuaSo)
+                    {
+                        string soid = string.IsNullOrWhiteSpace(p.Barcode) ? "Không có ID" : p.Barcode.Trim();
+                        try { Clipboard.SetText(soid); } catch { }
+                        SendKeys.SendWait("^v{ENTER}^a");
+                        await Task.Delay(500, token);
+                    }
+                    else
+                    {
+                        AppendError(p, "Chưa khớp được");
+                        Console.Beep(2500, 300);
+                        await Task.Delay(300, token);
+                    }
+
+                    FocusVaHienThiCuaSoHis(hisHwnd);
+                    SendKeys.SendWait("{F3}");
                     prgProgress.Value = i + 1;
-                    await Task.Delay(250, token);
+                    await Task.Delay(150, token);
                 }
 
                 lblStatus.Text = string.Format("Hoàn tất khớp {0} bệnh nhân!", targets.Count);
@@ -719,315 +789,9 @@ namespace QLKhamsuckhoe
             {
                 isRunning = false;
                 btnStart.Enabled = true;
+                btnLoadExcel.Enabled = true;
                 btnStop.Enabled = false;
             }
-        }
-
-        private string ProcessOneOnHis(IntPtr hisHwnd, Point? cccdClickPt, HisPatientItem p)
-        {
-            if (string.IsNullOrWhiteSpace(p.Cccd))
-                return "Thiếu số CCCD";
-            if (string.IsNullOrWhiteSpace(p.Barcode))
-                return "Thiếu mã Barcode";
-
-            try
-            {
-                SetForegroundWindow(hisHwnd);
-                Thread.Sleep(100);
-                if (cccdClickPt.HasValue)
-                    ClickAtPoint(cccdClickPt.Value);
-
-                // Xóa ô CCCD hiện tại và dán CCCD mới
-                InvokeStaClipboardSet(p.Cccd);
-                SendKeys.SendWait("^a");
-                Thread.Sleep(40);
-                SendKeys.SendWait("{BACKSPACE}");
-                Thread.Sleep(40);
-                SendKeys.SendWait("^v");
-                Thread.Sleep(550);
-
-                // Dò từng cột trong bảng bệnh nhân trên HIS (Mã KCB | Ho Tên | Số CMND | Tuổi)
-                var root = AutomationElement.FromHandle(hisHwnd);
-                if (root == null)
-                    return "Không đọc được cửa sổ HIS";
-
-                var rows = ReadHisPatientGridRows(root);
-                if (rows == null)
-                    return "Không đọc được bảng danh sách bệnh nhân trên HIS";
-                if (rows.Count == 0)
-                    return "Không tìm thấy bệnh nhân trên HIS với CCCD này";
-
-                HisGridRowInfo matched = null;
-                foreach (var r in rows)
-                {
-                    if (!string.IsNullOrEmpty(r.SoCmnd) && NormalizeDigits(r.SoCmnd) == NormalizeDigits(p.Cccd))
-                    {
-                        matched = r;
-                        break;
-                    }
-                }
-                if (matched == null)
-                    matched = rows[0];
-
-                string hisCmnd = NormalizeDigits(matched.SoCmnd);
-                string myCccd = NormalizeDigits(p.Cccd);
-                if (!string.IsNullOrEmpty(hisCmnd) && hisCmnd != myCccd)
-                    return string.Format("Sai số CCCD/CMND (HIS: {0})", matched.SoCmnd);
-
-                string hisName = NormalizeText(matched.HoTen);
-                string myName = NormalizeText(p.FullName);
-                if (!string.IsNullOrEmpty(myName))
-                {
-                    if (string.IsNullOrEmpty(hisName))
-                        return "Không đọc được cột Họ Tên trên HIS";
-                    if (hisName != myName && !hisName.Contains(myName) && !myName.Contains(hisName))
-                        return string.Format("Không đúng tên (HIS: {0})", matched.HoTen);
-                }
-
-                if (!string.IsNullOrEmpty(p.BirthYear) && !string.IsNullOrEmpty(matched.Tuoi))
-                {
-                    int myYear;
-                    var mAge = Regex.Match(matched.Tuoi, @"\d+");
-                    if (int.TryParse(p.BirthYear, out myYear) && mAge.Success)
-                    {
-                        int hisNum;
-                        if (int.TryParse(mAge.Value, out hisNum))
-                        {
-                            if (hisNum > 1900)
-                            {
-                                if (hisNum != myYear)
-                                    return string.Format("Sai năm sinh (HIS: {0})", matched.Tuoi);
-                            }
-                            else
-                            {
-                                int expectedAge = DateTime.Now.Year - myYear;
-                                if (Math.Abs(hisNum - expectedAge) > 1)
-                                    return string.Format("Sai tuổi/năm sinh (HIS: {0}, NS: {1})", matched.Tuoi, p.BirthYear);
-                            }
-                        }
-                    }
-                }
-
-                // Khớp thành công -> Enter mở cửa sổ nhập barcode -> điền Barcode -> Enter
-                SendKeys.SendWait("{ENTER}");
-                Thread.Sleep(400);
-                InvokeStaClipboardSet(p.Barcode);
-                SendKeys.SendWait("^v");
-                Thread.Sleep(120);
-                SendKeys.SendWait("{ENTER}");
-                Thread.Sleep(300);
-                return "";
-            }
-            catch (Exception ex)
-            {
-                return "Lỗi thao tác HIS: " + ex.Message;
-            }
-        }
-
-        private static List<HisGridRowInfo> ReadHisPatientGridRows(AutomationElement root)
-        {
-            var gridCond = new OrCondition(
-                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataGrid),
-                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Table));
-            var grids = root.FindAll(TreeScope.Descendants, gridCond);
-
-            AutomationElement patientGrid = null;
-            List<string> headers = null;
-
-            foreach (AutomationElement g in grids)
-            {
-                try
-                {
-                    var h = ExtractColumnHeaders(g);
-                    string joined = string.Join("|", h).ToUpperInvariant();
-                    if (joined.Contains("HO TÊN") || joined.Contains("HỌ TÊN") || joined.Contains("CMND") || joined.Contains("MÃ KCB"))
-                    {
-                        patientGrid = g;
-                        headers = h;
-                        break;
-                    }
-                }
-                catch { }
-            }
-
-            if (patientGrid == null && grids.Count > 0)
-            {
-                // Fallback: lấy bảng nằm ở nửa trên bên trái (danh sách bệnh nhân)
-                double minLeft = double.MaxValue;
-                foreach (AutomationElement g in grids)
-                {
-                    try
-                    {
-                        var r = g.Current.BoundingRectangle;
-                        if (r.IsEmpty || r.Width < 200 || r.Height < 80) continue;
-                        if (r.Left < minLeft)
-                        {
-                            minLeft = r.Left;
-                            patientGrid = g;
-                        }
-                    }
-                    catch { }
-                }
-                if (patientGrid != null)
-                    headers = ExtractColumnHeaders(patientGrid);
-            }
-
-            if (patientGrid == null) return null;
-
-            var result = new List<HisGridRowInfo>();
-            int idxMa = FindHeaderIndex(headers, "MÃ KCB");
-            int idxTen = FindHeaderIndex(headers, "HO TÊN", "HỌ TÊN", "HỌ VÀ TÊN");
-            int idxCmnd = FindHeaderIndex(headers, "CMND", "CCCD");
-            int idxTuoi = FindHeaderIndex(headers, "TUỔI", "NĂM SINH");
-
-            // Cách 1: Dùng GridPattern nếu hỗ trợ
-            object gridPatObj;
-            if (patientGrid.TryGetCurrentPattern(GridPattern.Pattern, out gridPatObj))
-            {
-                var gp = (GridPattern)gridPatObj;
-                int rowCount = gp.Current.RowCount;
-                int colCount = gp.Current.ColumnCount;
-                for (int r = 0; r < rowCount; r++)
-                {
-                    var vals = new List<string>();
-                    for (int c = 0; c < colCount; c++)
-                    {
-                        try
-                        {
-                            var cell = gp.GetItem(r, c);
-                            vals.Add(ReadElementText(cell));
-                        }
-                        catch { vals.Add(""); }
-                    }
-                    var rowInfo = BuildRowInfo(vals, idxMa, idxTen, idxCmnd, idxTuoi);
-                    if (!string.IsNullOrWhiteSpace(rowInfo.RawText))
-                        result.Add(rowInfo);
-                }
-                return result;
-            }
-
-            // Cách 2: Duyệt DataItem / Custom row con trong bảng
-            var walker = TreeWalker.ControlViewWalker;
-            var child = walker.GetFirstChild(patientGrid);
-            while (child != null)
-            {
-                try
-                {
-                    var ct = child.Current.ControlType;
-                    if (ct == ControlType.DataItem || ct == ControlType.ListItem || ct == ControlType.Custom)
-                    {
-                        string rowName = (child.Current.Name ?? "").Trim();
-                        if (!rowName.Equals("Header", StringComparison.OrdinalIgnoreCase)
-                            && !rowName.Equals("Top Row", StringComparison.OrdinalIgnoreCase))
-                        {
-                            var vals = new List<string>();
-                            var cell = walker.GetFirstChild(child);
-                            while (cell != null)
-                            {
-                                vals.Add(ReadElementText(cell));
-                                cell = walker.GetNextSibling(cell);
-                            }
-                            if (vals.Count > 0)
-                            {
-                                var rowInfo = BuildRowInfo(vals, idxMa, idxTen, idxCmnd, idxTuoi);
-                                if (!string.IsNullOrWhiteSpace(rowInfo.RawText))
-                                    result.Add(rowInfo);
-                            }
-                        }
-                    }
-                }
-                catch { }
-                child = walker.GetNextSibling(child);
-            }
-
-            return result;
-        }
-
-        private static List<string> ExtractColumnHeaders(AutomationElement grid)
-        {
-            var headers = new List<string>();
-            try
-            {
-                object tblObj;
-                if (grid.TryGetCurrentPattern(TablePattern.Pattern, out tblObj))
-                {
-                    var tp = (TablePattern)tblObj;
-                    foreach (var h in tp.Current.GetColumnHeaders())
-                        headers.Add((h.Current.Name ?? "").Trim());
-                    if (headers.Count > 0) return headers;
-                }
-
-                var headerItems = grid.FindAll(TreeScope.Descendants,
-                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.HeaderItem));
-                foreach (AutomationElement hi in headerItems)
-                    headers.Add((hi.Current.Name ?? "").Trim());
-            }
-            catch { }
-            return headers;
-        }
-
-        private static int FindHeaderIndex(List<string> headers, params string[] keys)
-        {
-            if (headers == null) return -1;
-            for (int i = 0; i < headers.Count; i++)
-            {
-                string h = (headers[i] ?? "").ToUpperInvariant();
-                foreach (var k in keys)
-                {
-                    if (h.Contains(k)) return i;
-                }
-            }
-            return -1;
-        }
-
-        private static HisGridRowInfo BuildRowInfo(List<string> vals, int idxMa, int idxTen, int idxCmnd, int idxTuoi)
-        {
-            var info = new HisGridRowInfo
-            {
-                MaKcb = (idxMa >= 0 && idxMa < vals.Count) ? vals[idxMa] : (vals.Count > 0 ? vals[0] : ""),
-                HoTen = (idxTen >= 0 && idxTen < vals.Count) ? vals[idxTen] : (vals.Count > 1 ? vals[1] : ""),
-                SoCmnd = (idxCmnd >= 0 && idxCmnd < vals.Count) ? vals[idxCmnd] : (vals.Count > 2 ? vals[2] : ""),
-                Tuoi = (idxTuoi >= 0 && idxTuoi < vals.Count) ? vals[idxTuoi] : (vals.Count > 3 ? vals[3] : ""),
-                RawText = string.Join(" | ", vals).Trim()
-            };
-            return info;
-        }
-
-        private static string ReadElementText(AutomationElement el)
-        {
-            if (el == null) return "";
-            try
-            {
-                object valObj;
-                if (el.TryGetCurrentPattern(ValuePattern.Pattern, out valObj))
-                {
-                    string v = ((ValuePattern)valObj).Current.Value;
-                    if (!string.IsNullOrWhiteSpace(v)) return v.Trim();
-                }
-                string n = el.Current.Name;
-                return string.IsNullOrWhiteSpace(n) ? "" : n.Trim();
-            }
-            catch { return ""; }
-        }
-
-        private static void InvokeStaClipboardSet(string text)
-        {
-            var t = new Thread(() => { try { Clipboard.SetText(text ?? ""); } catch { } });
-            t.SetApartmentState(ApartmentState.STA);
-            t.Start();
-            t.Join(500);
-        }
-
-        private static string NormalizeDigits(string s)
-        {
-            if (string.IsNullOrWhiteSpace(s)) return "";
-            return Regex.Replace(s, @"\D", "");
-        }
-
-        private static string NormalizeText(string s)
-        {
-            if (string.IsNullOrWhiteSpace(s)) return "";
-            return Regex.Replace(s.Trim().ToUpper(), @"\s+", " ");
         }
     }
 }
