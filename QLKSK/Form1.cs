@@ -28,7 +28,7 @@ namespace QLKhamsuckhoe
         private Button btnKhopHis;
         private Label lblBanner;
         private bool suppressBannerSelectionUpdate;
-        private const string DefaultBannerText = "TubeCode - Khoa Xét nghiệm - Giải phẫu bệnh lý - Viện Y học Hải quân";
+        private const string DefaultBannerText = "KHOA XÉT NGHIỆM - GIẢI PHẪU BỆNH LÝ";
 
         private CheckBox chkAutoId;
         private CheckBox chkIn2Tem;
