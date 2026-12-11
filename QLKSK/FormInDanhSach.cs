@@ -49,7 +49,6 @@ namespace QLKhamsuckhoe
         private string defaultUnitName = "ĐƠN VỊ KHÁM SỨC KHỎE";
 
         private TextBox txtDonVi;
-        private TextBox txtGhiChu;
         private TextBox txtNgay;
         private Label lblSoLuong;
         private Label lblOrientation;

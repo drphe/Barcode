@@ -17,6 +17,7 @@ namespace QLKhamsuckhoe
         private TextBox txtCccd;
         private TextBox txtDiaChi;
         private TextBox txtDonVi;
+        private TextBox txtGhiChu;
 
         private Button btnThem;
         private Button btnSua;
