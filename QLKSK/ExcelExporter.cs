@@ -171,6 +171,41 @@ namespace QLKhamsuckhoe
             }
         }
 
+        public static void ExportGenericGrid(string filePath, string sheetTitle, DataGridView dgv)
+        {
+            var sb = new StringBuilder();
+            sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
+            sb.Append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">");
+            sb.Append("<sheetViews><sheetView workbookViewId=\"0\"/></sheetViews>");
+            sb.Append("<sheetData>");
+
+            int colCount = dgv.Columns.Count;
+            sb.Append("<row r=\"1\">");
+            for (int c = 0; c < colCount; c++)
+            {
+                string h = dgv.Columns[c].HeaderText ?? "";
+                sb.AppendFormat("<c r=\"{0}\" t=\"inlineStr\" s=\"1\"><is><t>{1}</t></is></c>", CellRef(c + 1, 1), EscXml(h));
+            }
+            sb.Append("</row>");
+
+            int excelRow = 2;
+            foreach (DataGridViewRow row in dgv.Rows)
+            {
+                if (row.IsNewRow) continue;
+                sb.AppendFormat("<row r=\"{0}\">", excelRow);
+                for (int c = 0; c < colCount; c++)
+                {
+                    string v = row.Cells[c].Value?.ToString() ?? "";
+                    sb.AppendFormat("<c r=\"{0}\" t=\"inlineStr\"><is><t>{1}</t></is></c>", CellRef(c + 1, excelRow), EscXml(v));
+                }
+                sb.Append("</row>");
+                excelRow++;
+            }
+
+            sb.Append("</sheetData></worksheet>");
+            WriteMinimalXlsx(filePath, string.IsNullOrWhiteSpace(sheetTitle) ? "ThongKe" : sheetTitle, sb.ToString());
+        }
+
         public static void ExportUnitsSheet(string filePath, DataGridView dgv)
         {
             var headers = new[] { "Mã đơn vị", "Tên đơn vị", "STT gần nhất", "Lần in gần nhất" };

@@ -418,6 +418,50 @@ namespace QLKhamsuckhoe
             return dt;
         }
 
+        public static DataTable GetPatientsForStats(DateTime fromDate, DateTime toDate)
+        {
+            string fromIso = fromDate.ToString("yyyy-MM-dd");
+            string toIso = toDate.ToString("yyyy-MM-dd");
+            var dt = new DataTable();
+            using (var conn = OpenConn())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = @"
+                    SELECT stt, unit_name, work_date
+                    FROM patients
+                    WHERE work_date >= @from AND work_date <= @to
+                    ORDER BY work_date DESC, stt ASC";
+                cmd.Parameters.AddWithValue("@from", fromIso);
+                cmd.Parameters.AddWithValue("@to", toIso);
+                using (var adapter = new SQLiteDataAdapter(cmd))
+                {
+                    adapter.Fill(dt);
+                }
+            }
+            return dt;
+        }
+
+        public static Dictionary<string, string> GetUnitNameMap()
+        {
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            using (var conn = OpenConn())
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "SELECT code, name FROM units";
+                using (var r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        string code = r["code"]?.ToString()?.Trim() ?? "";
+                        string name = r["name"]?.ToString()?.Trim() ?? "";
+                        if (!string.IsNullOrEmpty(code) && !string.IsNullOrEmpty(name))
+                            map[code] = name;
+                    }
+                }
+            }
+            return map;
+        }
+
         public static DataTable SearchUnits(string keyword)
         {
             string kw = "%" + (keyword ?? "").Trim() + "%";

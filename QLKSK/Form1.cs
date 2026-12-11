@@ -467,6 +467,30 @@ namespace QLKhamsuckhoe
             btnTimKiem.Click += (s, e) => LoadTable();
             grp.Controls.Add(btnTimKiem);
 
+            var btnThongKe = new Button
+            {
+                Text = "Thống kê",
+                Location = new Point(14, 222),
+                Size = new Size(135, 34),
+                Font = new Font("Times New Roman", 12f, FontStyle.Bold),
+                BackColor = Color.FromArgb(37, 99, 235),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat
+            };
+            btnThongKe.Click += (s, e) =>
+            {
+                try
+                {
+                    using (var dlg = new FormThongKe(dtTuNgay.Value.Date, dtDenNgay.Value.Date))
+                        dlg.ShowDialog(this);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Lỗi mở thống kê: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            };
+            grp.Controls.Add(btnThongKe);
+
             lblTong = new Label
             {
                 Text = "Tổng số: 0",

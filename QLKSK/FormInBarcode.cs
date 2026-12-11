@@ -26,6 +26,8 @@ namespace QLKhamsuckhoe
         private ComboBox cboTubes;
         private Button btnPrint;
         private TextBox txtSearch;
+        private Button btnAddUnitToDb;
+        private Button btnDeleteRecent;
         private DataGridView dgvRecent;
 
         private List<UnitRecord> allUnits = new List<UnitRecord>();
@@ -109,7 +111,7 @@ namespace QLKhamsuckhoe
 
             var pnlRight = new GroupBox
             {
-                Text = "10 đơn vị gần đây",
+                Text = "Đã in gần đây",
                 Location = new Point(434, 12),
                 Size = new Size(458, 396),
                 Font = new Font("Times New Roman", 12f, FontStyle.Bold)
@@ -124,12 +126,36 @@ namespace QLKhamsuckhoe
             });
             txtSearch = new TextBox
             {
-                Location = new Point(98, 30),
-                Size = new Size(346, 28),
+                Location = new Point(94, 30),
+                Size = new Size(162, 28),
                 Font = new Font("Times New Roman", 12.5f, FontStyle.Regular)
             };
             txtSearch.TextChanged += (s, e) => RefreshGrid(txtSearch.Text);
             pnlRight.Controls.Add(txtSearch);
+
+            btnAddUnitToDb = new Button
+            {
+                Text = "Thêm vào DS",
+                Location = new Point(262, 29),
+                Size = new Size(110, 30),
+                Font = new Font("Times New Roman", 11f, FontStyle.Bold),
+                Enabled = false,
+                UseVisualStyleBackColor = true
+            };
+            btnAddUnitToDb.Click += BtnAddUnitToDb_Click;
+            pnlRight.Controls.Add(btnAddUnitToDb);
+
+            btnDeleteRecent = new Button
+            {
+                Text = "Xóa",
+                Location = new Point(378, 29),
+                Size = new Size(66, 30),
+                Font = new Font("Times New Roman", 11f, FontStyle.Bold),
+                Enabled = false,
+                UseVisualStyleBackColor = true
+            };
+            btnDeleteRecent.Click += BtnDeleteRecent_Click;
+            pnlRight.Controls.Add(btnDeleteRecent);
 
             dgvRecent = new DataGridView
             {
@@ -154,6 +180,7 @@ namespace QLKhamsuckhoe
             dgvRecent.Columns.Add("Serial", "Serial cuối");
             dgvRecent.Columns.Add("Date", "Ngày in");
             dgvRecent.CellClick += DgvRecent_CellClick;
+            dgvRecent.SelectionChanged += (s, e) => UpdateRecentRowButtons();
             pnlRight.Controls.Add(dgvRecent);
 
             this.Controls.Add(pnlLeft);
@@ -224,6 +251,73 @@ namespace QLKhamsuckhoe
             txtUnitCode.Text = code;
             txtUnitName.Text = name;
             txtStartNo.Text = (lastSerial + 1).ToString().PadLeft(6, '0');
+            UpdateRecentRowButtons();
+        }
+
+        private void UpdateRecentRowButtons()
+        {
+            if (btnAddUnitToDb == null || btnDeleteRecent == null || dgvRecent == null) return;
+            bool hasRow = dgvRecent.CurrentRow != null && !dgvRecent.CurrentRow.IsNewRow;
+            btnDeleteRecent.Enabled = hasRow;
+            if (!hasRow)
+            {
+                btnAddUnitToDb.Enabled = false;
+                return;
+            }
+            string code = (dgvRecent.CurrentRow.Cells[0].Value?.ToString() ?? "").Trim();
+            bool validCode = code.Length == 3 && code.All(char.IsDigit);
+            bool existsInDb = validCode && !string.IsNullOrEmpty(DatabaseHelper.GetUnitNameByCode(code));
+            btnAddUnitToDb.Enabled = validCode && !existsInDb;
+        }
+
+        private void BtnAddUnitToDb_Click(object sender, EventArgs e)
+        {
+            if (dgvRecent.CurrentRow == null || dgvRecent.CurrentRow.IsNewRow) return;
+            string code = (dgvRecent.CurrentRow.Cells[0].Value?.ToString() ?? "").Trim();
+            string name = (dgvRecent.CurrentRow.Cells[1].Value?.ToString() ?? "").Trim();
+            if (string.IsNullOrEmpty(name))
+                name = txtUnitName.Text.Trim();
+
+            if (string.IsNullOrEmpty(name))
+            {
+                MessageBox.Show("Đơn vị này chưa có tên. Vui lòng nhập Tên đơn vị ở khung bên trái rồi bấm lại.",
+                    "Thiếu tên đơn vị", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtUnitName.Focus();
+                return;
+            }
+
+            try
+            {
+                DatabaseHelper.InsertUnit(code, name);
+                btnAddUnitToDb.Enabled = false;
+                MessageBox.Show(string.Format("Đã thêm mã đơn vị '{0} - {1}' vào bảng Mã đơn vị!", code, name),
+                    "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Không thể thêm mã đơn vị: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void BtnDeleteRecent_Click(object sender, EventArgs e)
+        {
+            if (dgvRecent.CurrentRow == null || dgvRecent.CurrentRow.IsNewRow) return;
+            string code = (dgvRecent.CurrentRow.Cells[0].Value?.ToString() ?? "").Trim();
+            string name = (dgvRecent.CurrentRow.Cells[1].Value?.ToString() ?? "").Trim();
+
+            if (MessageBox.Show(string.Format("Xóa lịch sử mã đã in '{0} - {1}'?", code, name),
+                "Xác nhận xóa", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
+
+            allUnits.RemoveAll(u => u.Code == code);
+            var lines = allUnits.Select(u => string.Format("{0}	{1}	{2}	{3}", u.Code, u.Name, u.LastSerial, u.LastDate));
+            File.WriteAllLines(UnitsFilePath(), lines, Encoding.UTF8);
+
+            if (txtUnitCode.Text.Trim() == code)
+                txtStartNo.Text = code + "001";
+
+            RefreshGrid(txtSearch.Text);
+            UpdateRecentRowButtons();
         }
 
         private string UnitsFilePath()
@@ -276,10 +370,10 @@ namespace QLKhamsuckhoe
             dgvRecent.Rows.Clear();
             string q = (filter ?? "").Trim().ToLower();
             var list = allUnits
-                .Where(u => string.IsNullOrEmpty(q) || u.Code.ToLower().Contains(q) || u.Name.ToLower().Contains(q))
-                .Take(10);
+                .Where(u => string.IsNullOrEmpty(q) || u.Code.ToLower().Contains(q) || u.Name.ToLower().Contains(q));
             foreach (var u in list)
                 dgvRecent.Rows.Add(u.Code, u.Name, u.LastSerial.ToString(), u.LastDate);
+            UpdateRecentRowButtons();
         }
 
         private void BtnPrint_Click(object sender, EventArgs e)
