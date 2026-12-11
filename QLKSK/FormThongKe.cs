@@ -291,11 +291,11 @@ namespace QLKhamsuckhoe
 
         private void RenderByDate()
         {
-            dgvStats.Columns.Add("NgayKham", "NGÀY KHÁM");
-            dgvStats.Columns.Add("SoDonVi", "SỐ ĐƠN VỊ");
-            dgvStats.Columns.Add("CacDonVi", "CÁC ĐƠN VỊ KHÁM TRONG NGÀY");
-            dgvStats.Columns.Add("MaSid", "MÃ SID");
-            dgvStats.Columns.Add("TongSoNguoi", "TỔNG SỐ NGƯỜI");
+            dgvStats.Columns.Add("NgayKham", "Ngày khám");
+            dgvStats.Columns.Add("SoDonVi", "Số đơn vị");
+            dgvStats.Columns.Add("CacDonVi", "Các đơn vị khám");
+            dgvStats.Columns.Add("MaSid", "Mã SID");
+            dgvStats.Columns.Add("TongSoNguoi", "Tổng số");
 
             dgvStats.Columns["NgayKham"].FillWeight = 14;
             dgvStats.Columns["SoDonVi"].FillWeight = 12;
@@ -347,11 +347,11 @@ namespace QLKhamsuckhoe
 
         private void RenderByUnit()
         {
-            dgvStats.Columns.Add("MaDonVi", "MÃ ĐƠN VỊ");
-            dgvStats.Columns.Add("TenDonVi", "TÊN ĐƠN VỊ");
-            dgvStats.Columns.Add("SoNgayKham", "SỐ NGÀY KHÁM");
-            dgvStats.Columns.Add("SoLuotKham", "SỐ LƯỢT KHÁM");
-            dgvStats.Columns.Add("IdDaCap", "ID ĐÃ CẤP");
+            dgvStats.Columns.Add("MaDonVi", "Mã đơn vị");
+            dgvStats.Columns.Add("TenDonVi", "Tên đơn vị");
+            dgvStats.Columns.Add("SoNgayKham", "Số ngày");
+            dgvStats.Columns.Add("SoLuotKham", "Số lượt");
+            dgvStats.Columns.Add("IdDaCap", "ID đã cấp");
 
             dgvStats.Columns["MaDonVi"].FillWeight = 12;
             dgvStats.Columns["TenDonVi"].FillWeight = 32;

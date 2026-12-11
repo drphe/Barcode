@@ -28,7 +28,7 @@ namespace QLKhamsuckhoe
         private Button btnKhopHis;
         private Label lblBanner;
         private bool suppressBannerSelectionUpdate;
-        private const string DefaultBannerText = "TUBECODE - KHOA XÉT NGHIỆM";
+        private const string DefaultBannerText = "TubeCode - Khoa Xét nghiệm - Giải phẫu bệnh lý - Viện Y học Hải quân";
 
         private CheckBox chkAutoId;
         private CheckBox chkIn2Tem;
@@ -52,6 +52,7 @@ namespace QLKhamsuckhoe
             DatabaseHelper.InitDatabase();
             selectedPrinterName = BarcodeHelper.LoadSavedPrinterName();
             BuildUI();
+            this.Shown += (s, e) => FitBannerFont();
             LoadTable();
         }
 
@@ -88,12 +89,16 @@ namespace QLKhamsuckhoe
             var mMaDonVi = new ToolStripMenuItem("Mã đơn vị");
             mMaDonVi.Click += OpenMaDonViPopup;
 
+            var mThongKe = new ToolStripMenuItem("Thống kê");
+            mThongKe.Click += OpenThongKePopup;
+
             var mAbout = new ToolStripMenuItem("Về");
             mAbout.Click += OpenAboutPopup;
 
             menu.Items.Add(mFile);
             menu.Items.Add(mBarcode);
             menu.Items.Add(mMaDonVi);
+            menu.Items.Add(mThongKe);
             menu.Items.Add(mAbout);
             this.MainMenuStrip = menu;
             this.Controls.Add(menu);
@@ -248,7 +253,7 @@ namespace QLKhamsuckhoe
                 Font = new Font("Times New Roman", 13f, FontStyle.Bold),
                 UseVisualStyleBackColor = true
             };
-            btnRefresh.Click += (s, e) => ClearForm();
+            btnRefresh.Click += (s, e) => { ClearForm(); UpdateBanner("", "", ""); };
             grp.Controls.Add(btnRefresh);
 
             grp.Controls.Add(MakeLabel("Tên:", 242, y1));
@@ -420,6 +425,14 @@ namespace QLKhamsuckhoe
                 Font = new Font("Times New Roman", 12f, FontStyle.Bold)
             };
             grp.Controls.Add(chkIn2Tem);
+
+            foreach (Control ctrl in grp.Controls)
+            {
+                if (ctrl is TextBox || ctrl is ComboBox || ctrl is DateTimePicker)
+                {
+                    ctrl.MouseDown += (s, e) => UpdateBanner("", "", "");
+                }
+            }
         }
 
         private void BuildSearchGroup(GroupBox grp)
@@ -466,30 +479,6 @@ namespace QLKhamsuckhoe
             };
             btnTimKiem.Click += (s, e) => LoadTable();
             grp.Controls.Add(btnTimKiem);
-
-            var btnThongKe = new Button
-            {
-                Text = "Thống kê",
-                Location = new Point(14, 222),
-                Size = new Size(135, 34),
-                Font = new Font("Times New Roman", 12f, FontStyle.Bold),
-                BackColor = Color.FromArgb(37, 99, 235),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat
-            };
-            btnThongKe.Click += (s, e) =>
-            {
-                try
-                {
-                    using (var dlg = new FormThongKe(dtTuNgay.Value.Date, dtDenNgay.Value.Date))
-                        dlg.ShowDialog(this);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Lỗi mở thống kê: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-            };
-            grp.Controls.Add(btnThongKe);
 
             lblTong = new Label
             {
@@ -868,7 +857,7 @@ namespace QLKhamsuckhoe
             if (lblBanner == null || !lblBanner.IsHandleCreated || lblBanner.Width <= 120) return;
             int availW = Math.Max(200, lblBanner.Width - 16);
             float size = 24f;
-            while (size > 15f)
+            while (size > 13f)
             {
                 using (var f = new Font("Times New Roman", size, FontStyle.Bold))
                 {
@@ -908,6 +897,8 @@ namespace QLKhamsuckhoe
             if (dgvDanhSach.Columns.Contains("note")) { dgvDanhSach.Columns["note"].HeaderText = "Ghi chú"; dgvDanhSach.Columns["note"].FillWeight = 90; }
 
             lblTong.Text = "Tổng số: " + dt.Rows.Count;
+            if (dt.Rows.Count == 0)
+                UpdateBanner("", "", "");
         }
 
         private void ClearForm()
@@ -1006,6 +997,19 @@ namespace QLKhamsuckhoe
             {
                 this.WindowState = FormWindowState.Normal;
                 this.Activate();
+            }
+        }
+
+        private void OpenThongKePopup(object sender, EventArgs e)
+        {
+            try
+            {
+                using (var dlg = new FormThongKe(dtTuNgay.Value.Date, dtDenNgay.Value.Date))
+                    dlg.ShowDialog(this);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Lỗi mở thống kê: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
