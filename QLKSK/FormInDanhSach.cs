@@ -48,7 +48,7 @@ namespace QLKhamsuckhoe
         private FlowLayoutPanel pdfViewerPanel;
 
         private double previewZoom = 0.90;
-        private float baseFontPt = 11.0f;
+        private float baseFontPt = 14.0f;
         private bool? manualLandscape = null;
 
         private PrintDocument printDoc;
@@ -136,10 +136,10 @@ namespace QLKhamsuckhoe
             topPanel.Controls.Add(lblSoLuong);
 
             var btnFontMinus = new Button { Text = "A-", Location = new Point(496, 9), Size = new Size(34, 28), UseVisualStyleBackColor = true };
-            btnFontMinus.Click += (s, e) => { baseFontPt = Math.Max(8.0f, baseFontPt - 0.5f); lblFontSize.Text = baseFontPt.ToString("0.#") + "pt"; RefreshPreview(); };
-            lblFontSize = new Label { Text = "11pt", Location = new Point(532, 14), Size = new Size(40, 20), TextAlign = ContentAlignment.MiddleCenter };
+            btnFontMinus.Click += (s, e) => { baseFontPt = Math.Max(10.0f, baseFontPt - 1.0f); lblFontSize.Text = baseFontPt.ToString("0.#") + "px"; RefreshPreview(); };
+            lblFontSize = new Label { Text = "14px", Location = new Point(532, 14), Size = new Size(40, 20), TextAlign = ContentAlignment.MiddleCenter };
             var btnFontPlus = new Button { Text = "A+", Location = new Point(574, 9), Size = new Size(34, 28), UseVisualStyleBackColor = true };
-            btnFontPlus.Click += (s, e) => { baseFontPt = Math.Min(14.5f, baseFontPt + 0.5f); lblFontSize.Text = baseFontPt.ToString("0.#") + "pt"; RefreshPreview(); };
+            btnFontPlus.Click += (s, e) => { baseFontPt = Math.Min(20.0f, baseFontPt + 1.0f); lblFontSize.Text = baseFontPt.ToString("0.#") + "px"; RefreshPreview(); };
             topPanel.Controls.Add(btnFontMinus);
             topPanel.Controls.Add(lblFontSize);
             topPanel.Controls.Add(btnFontPlus);
@@ -374,7 +374,7 @@ namespace QLKhamsuckhoe
 
                 int baseW = landscape ? 1169 : 827;
                 int baseH = landscape ? 827 : 1169;
-                var margin = new Rectangle(24, 28, baseW - 48, baseH - 56);
+                var margin = new Rectangle(36, 36, baseW - 72, baseH - 72);
 
                 int rowIdx = 0;
                 int safety = 0;
@@ -581,10 +581,10 @@ namespace QLKhamsuckhoe
         {
             var cols = BuildColumns();
 
-            using (var subFont = new Font("Times New Roman", Math.Max(9.0f, baseFontPt - 0.5f), FontStyle.Italic))
-            using (var headerFont = new Font("Times New Roman", baseFontPt, FontStyle.Bold))
-            using (var cellFont = new Font("Times New Roman", baseFontPt, FontStyle.Regular))
-            using (var boldCellFont = new Font("Times New Roman", baseFontPt, FontStyle.Bold))
+            using (var subFont = new Font("Times New Roman", baseFontPt, FontStyle.Italic, GraphicsUnit.Pixel))
+            using (var headerFont = new Font("Times New Roman", baseFontPt, FontStyle.Bold, GraphicsUnit.Pixel))
+            using (var cellFont = new Font("Times New Roman", baseFontPt, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var boldCellFont = new Font("Times New Roman", baseFontPt, FontStyle.Bold, GraphicsUnit.Pixel))
             using (var headerFill = new SolidBrush(Color.FromArgb(243, 244, 246)))
             using (var borderPen = new Pen(Color.Black, 0.9f))
             using (var headerSf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
@@ -593,28 +593,28 @@ namespace QLKhamsuckhoe
             {
                 float y = margin.Top;
                 string title = "DANH SÁCH KSK " + (txtDonVi.Text ?? "").Trim().ToUpper();
-                float titleSize = Math.Min(13.0f, baseFontPt + 1.5f);
+                float titlePx = baseFontPt + 2.0f; // Mặc định 16px khi nội dung 14px
                 using (var sfTitle = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
                 {
-                    while (titleSize > 8.5f)
+                    while (titlePx > 12.0f)
                     {
-                        using (var testTf = new Font("Times New Roman", titleSize, FontStyle.Bold))
+                        using (var testTf = new Font("Times New Roman", titlePx, FontStyle.Bold, GraphicsUnit.Pixel))
                         {
                             if (g.MeasureString(title, testTf, 2000, sfTitle).Width <= margin.Width - 10f)
                                 break;
                         }
-                        titleSize -= 0.5f;
+                        titlePx -= 0.5f;
                     }
-                    using (var titleFont = new Font("Times New Roman", titleSize, FontStyle.Bold))
+                    using (var titleFont = new Font("Times New Roman", titlePx, FontStyle.Bold, GraphicsUnit.Pixel))
                     {
-                        g.DrawString(title, titleFont, Brushes.Black, new RectangleF(margin.Left, y, margin.Width, 22), centerSf);
+                        g.DrawString(title, titleFont, Brushes.Black, new RectangleF(margin.Left, y, margin.Width, 24), centerSf);
                     }
                 }
-                y += 22;
+                y += 24;
 
                 string sub = string.Format("Ngày: {0}  |  Tổng số: {1} người", txtNgay.Text.Trim(), rows.Count);
-                g.DrawString(sub, subFont, Brushes.Black, new RectangleF(margin.Left, y, margin.Width, 18), centerSf);
-                y += 20;
+                g.DrawString(sub, subFont, Brushes.Black, new RectangleF(margin.Left, y, margin.Width, 20), centerSf);
+                y += 24;
 
                 var minWidths = new float[cols.Count];
                 var weights = new float[cols.Count];
@@ -649,8 +649,8 @@ namespace QLKhamsuckhoe
                         colWidths[i] = minWidths[i] + extra * (weights[i] / totalW);
                 }
 
-                float baseRowH = Math.Max(22f, baseFontPt * 2.3f);
-                float headerH = Math.Max(32f, baseRowH + 10f);
+                float baseRowH = Math.Max(24f, baseFontPt * 1.25f + 8f);
+                float headerH = Math.Max(34f, baseRowH + 12f);
                 float x = margin.Left;
                 for (int i = 0; i < cols.Count; i++)
                 {
@@ -672,8 +672,8 @@ namespace QLKhamsuckhoe
                 {
                     var item = rows[currentRowIdx];
                     string fullName = string.IsNullOrEmpty(item.HoTen) ? "—" : item.HoTen.ToUpper();
-                    SizeF nameSz = g.MeasureString(fullName, cellFont, (int)nameColW, wrapLeftSf);
-                    float thisRowH = Math.Max(baseRowH, nameSz.Height + 8f);
+                    SizeF nameSz = g.MeasureString(fullName, boldCellFont, (int)nameColW, wrapLeftSf);
+                    float thisRowH = Math.Max(baseRowH, nameSz.Height * 1.25f + 6f);
 
                     if (y + thisRowH > margin.Bottom)
                         return true;
@@ -695,6 +695,7 @@ namespace QLKhamsuckhoe
                         else if (colName == "Họ và tên")
                         {
                             val = fullName;
+                            f = boldCellFont;
                             sf = wrapLeftSf;
                         }
                         else if (colName == "Ngày sinh" || colName == "Năm sinh") { val = FormatDobForPrint(item.NamSinh); }

@@ -81,9 +81,13 @@ namespace QLKhamsuckhoe
             var mMaDonVi = new ToolStripMenuItem("Mã đơn vị");
             mMaDonVi.Click += OpenMaDonViPopup;
 
+            var mAbout = new ToolStripMenuItem("Về");
+            mAbout.Click += OpenAboutPopup;
+
             menu.Items.Add(mFile);
             menu.Items.Add(mBarcode);
             menu.Items.Add(mMaDonVi);
+            menu.Items.Add(mAbout);
             this.MainMenuStrip = menu;
             this.Controls.Add(menu);
 
@@ -831,6 +835,63 @@ namespace QLKhamsuckhoe
             using (var dlg = new FormMaDonVi())
                 dlg.ShowDialog(this);
             AutoFillUnitFromId(txtStt.Text);
+        }
+
+        private void OpenAboutPopup(object sender, EventArgs e)
+        {
+            using (var dlg = new Form
+            {
+                Text = "Về phần mềm TubeCode",
+                Size = new Size(440, 250),
+                StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MaximizeBox = false,
+                MinimizeBox = false,
+                Font = new Font("Times New Roman", 11.5f)
+            })
+            {
+                var pic = new PictureBox
+                {
+                    Location = new Point(18, 22),
+                    Size = new Size(72, 72),
+                    SizeMode = PictureBoxSizeMode.Zoom,
+                    Image = UIHelper.AppLogo
+                };
+                dlg.Controls.Add(pic);
+
+                var lblTitle = new Label
+                {
+                    Text = "TubeCode - Quản lý KSK & In Barcode",
+                    Location = new Point(104, 22),
+                    Size = new Size(310, 26),
+                    Font = new Font("Times New Roman", 13f, FontStyle.Bold),
+                    ForeColor = Color.FromArgb(30, 64, 175)
+                };
+                dlg.Controls.Add(lblTitle);
+
+                var lblInfo = new Label
+                {
+                    Text = string.Format(
+                        "Phiên bản: v{0}\nTác giả: [Tên tác giả]\nSĐT liên hệ: [Số điện thoại]",
+                        Application.ProductVersion),
+                    Location = new Point(104, 56),
+                    Size = new Size(310, 95),
+                    Font = new Font("Times New Roman", 11.5f, FontStyle.Regular)
+                };
+                dlg.Controls.Add(lblInfo);
+
+                var btnOk = new Button
+                {
+                    Text = "Đóng",
+                    Location = new Point(170, 165),
+                    Size = new Size(95, 32),
+                    DialogResult = DialogResult.OK,
+                    UseVisualStyleBackColor = true
+                };
+                dlg.AcceptButton = btnOk;
+                dlg.Controls.Add(btnOk);
+                dlg.ShowDialog(this);
+            }
         }
 
         private void BtnXuatExcel_Click(object sender, EventArgs e)
