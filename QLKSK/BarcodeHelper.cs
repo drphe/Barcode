@@ -107,14 +107,15 @@ namespace QLKhamsuckhoe
             return m.Success ? m.Groups[1].Value : s;
         }
 
-        public static void PrintPatient4LabelsWindows(string code, string unitName, string fullName, string dob, string printerName)
+        public static void PrintPatient4LabelsWindows(string code, string unitName, string fullName, string dob, string printerName, int copies = 4)
         {
+            int count = (copies == 2) ? 2 : 4;
             string unitLine = (unitName ?? "").Trim();
             string nameUp = (fullName ?? "").Trim().ToUpper();
             string birthYear = ExtractBirthYear(dob);
             string patientLine = string.IsNullOrEmpty(birthYear) ? nameUp : (nameUp + " (" + birthYear + ")");
             var items = new List<BarcodePrintItem>();
-            for (int i = 1; i <= 4; i++)
+            for (int i = 1; i <= count; i++)
             {
                 items.Add(new BarcodePrintItem
                 {
@@ -123,7 +124,7 @@ namespace QLKhamsuckhoe
                     SubTitle = patientLine,
                     AgeText = "",
                     TubeIndex = i,
-                    TubeTotal = 4
+                    TubeTotal = count
                 });
             }
             PrintBatchWindows(items, printerName);
@@ -167,7 +168,7 @@ namespace QLKhamsuckhoe
                     g.FillRectangle(Brushes.White, 0, 0, page.Width, page.Height);
 
                     float outerPadX = 1f;
-                    float outerPadY = 1f;
+                    float outerPadY = 2f;
                     float usableW = page.Width - outerPadX * 2f;
                     float usableH = page.Height - outerPadY * 2f;
                     float cellW = usableW / 2f;
@@ -200,7 +201,7 @@ namespace QLKhamsuckhoe
             string short3 = fullCode.Length >= 3 ? fullCode.Substring(fullCode.Length - 3) : fullCode;
 
             float padX = 2f;
-            float padY = 1f;
+            float padY = 4.5f;
             var inner = new RectangleF(cell.X + padX, cell.Y + padY, cell.Width - padX * 2f, cell.Height - padY * 2f);
 
             float leftW = inner.Width * 0.31f;
@@ -215,8 +216,8 @@ namespace QLKhamsuckhoe
                 // Tem bệnh nhân: ưu tiên hiển thị tối đa TÊN (NĂM SINH) sát góc trái; nếu 1 dòng thì in đơn vị nhỏ ở dòng dưới, nếu dài 2 dòng thì ẩn đơn vị
                 string patText = item.SubTitle.Trim().ToUpper();
                 string unitText = hasUnit ? item.Title.Trim() : "";
-                using (var patFont = new Font("Times New Roman", 9.2f, FontStyle.Bold))
-                using (var unitFont = new Font("Times New Roman", 6.8f, FontStyle.Regular))
+                using (var patFont = new Font("Times New Roman", 8.8f, FontStyle.Bold))
+                using (var unitFont = new Font("Times New Roman", 6.5f, FontStyle.Regular))
                 using (var sfWrapPat = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Near, Trimming = StringTrimming.EllipsisWord })
                 using (var sfUnitLine = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
@@ -237,7 +238,7 @@ namespace QLKhamsuckhoe
                         headerBottomY = inner.Y + line1H;
                         if (!string.IsNullOrEmpty(unitText))
                         {
-                            float unitH = 10f;
+                            float unitH = 9.5f;
                             g.DrawString(unitText, unitFont, Brushes.Black, new RectangleF(inner.X, headerBottomY, inner.Width, unitH), sfUnitLine);
                             headerBottomY += unitH;
                         }
@@ -280,7 +281,7 @@ namespace QLKhamsuckhoe
                 }
             }
 
-            float botH = inner.Height * 0.25f;
+            float botH = inner.Height * 0.23f;
             float barTop = hasTopHeader ? (headerBottomY + 2f) : (inner.Y + inner.Height * 0.08f);
             float barH = Math.Max(12f, inner.Height - (barTop - inner.Y) - botH - 2f);
 

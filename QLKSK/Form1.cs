@@ -25,8 +25,12 @@ namespace QLKhamsuckhoe
         private Button btnInDanhSach;
         private Button btnInBarcodeRow;
         private Button btnKhopHis;
+        private Label lblBanner;
+        private bool suppressBannerSelectionUpdate;
+        private const string DefaultBannerText = "TUBECODE - KHOA XÉT NGHIỆM";
 
         private CheckBox chkAutoId;
+        private CheckBox chkIn2Tem;
         private TextBox txtAutoStartId;
         private DateTimePicker dtNgayLam;
 
@@ -106,15 +110,18 @@ namespace QLKhamsuckhoe
                 SizeMode = PictureBoxSizeMode.Zoom,
                 Image = UIHelper.AppLogo
             };
-            var lblBanner = new Label
+            lblBanner = new Label
             {
-                Text = "TUBECODE - KHOA XÉT NGHIỆM",
+                Text = DefaultBannerText,
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleCenter,
+                Padding = new Padding(68, 0, 14, 0),
+                AutoEllipsis = true,
                 Font = new Font("Times New Roman", 24f, FontStyle.Bold),
                 ForeColor = Color.FromArgb(192, 64, 0),
                 BackColor = Color.Transparent
             };
+            lblBanner.Resize += (s, e) => FitBannerFont();
             pnlBanner.Controls.Add(lblBanner);
             pnlBanner.Controls.Add(picLogo);
             picLogo.BringToFront();
@@ -180,6 +187,7 @@ namespace QLKhamsuckhoe
             dgvDanhSach.ColumnHeadersDefaultCellStyle.Font = new Font("Times New Roman", 12f, FontStyle.Bold);
             dgvDanhSach.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.True;
             dgvDanhSach.CellClick += DgvDanhSach_CellClick;
+            dgvDanhSach.SelectionChanged += DgvDanhSach_SelectionChanged;
             grpList.Controls.Add(dgvDanhSach);
 
             this.Controls.Add(grpList);
@@ -388,6 +396,15 @@ namespace QLKhamsuckhoe
             };
             AttachEnterNext(dtNgayLam, () => btnThem.Focus());
             grp.Controls.Add(dtNgayLam);
+
+            chkIn2Tem = new CheckBox
+            {
+                Text = "In 2 tem",
+                Location = new Point(732, y4 + 4),
+                AutoSize = true,
+                Font = new Font("Times New Roman", 12f, FontStyle.Bold)
+            };
+            grp.Controls.Add(chkIn2Tem);
         }
 
         private void BuildSearchGroup(GroupBox grp)
@@ -596,23 +613,27 @@ namespace QLKhamsuckhoe
                 DatabaseHelper.UpdatePatient(model);
                 editingId = null;
                 LoadTable();
+                UpdateBanner(model.Stt, model.FullName, model.Dob);
                 ClearForm();
                 return;
             }
 
             DatabaseHelper.InsertPatient(model);
             LoadTable();
+            UpdateBanner(model.Stt, model.FullName, model.Dob);
 
             if (chkAutoId.Checked)
             {
                 try
                 {
+                    int copies = (chkIn2Tem != null && chkIn2Tem.Checked) ? 2 : 4;
                     BarcodeHelper.PrintPatient4LabelsWindows(
                         model.Stt,
                         model.UnitName,
                         model.FullName,
                         model.Dob,
-                        selectedPrinterName);
+                        selectedPrinterName,
+                        copies);
                 }
                 catch (Exception ex)
                 {
@@ -684,8 +705,9 @@ namespace QLKhamsuckhoe
             string dob = r.Cells["dob"].Value?.ToString()?.Trim() ?? "";
             try
             {
-                BarcodeHelper.PrintPatient4LabelsWindows(code, unitName, fullName, dob, selectedPrinterName);
-                MessageBox.Show("Đã gửi lệnh in 4 tem barcode cho mã: " + code,
+                int copies = (chkIn2Tem != null && chkIn2Tem.Checked) ? 2 : 4;
+                BarcodeHelper.PrintPatient4LabelsWindows(code, unitName, fullName, dob, selectedPrinterName, copies);
+                MessageBox.Show(string.Format("Đã gửi lệnh in {0} tem barcode cho mã: {1}", copies, code),
                     "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
@@ -747,16 +769,82 @@ namespace QLKhamsuckhoe
 
         private void DgvDanhSach_CellClick(object sender, DataGridViewCellEventArgs e)
         {
+            SyncRowSelectionState(true);
+        }
+
+        private void DgvDanhSach_SelectionChanged(object sender, EventArgs e)
+        {
+            SyncRowSelectionState(!suppressBannerSelectionUpdate);
+        }
+
+        private void SyncRowSelectionState(bool updateBanner)
+        {
             bool hasRow = dgvDanhSach.CurrentRow != null && !dgvDanhSach.CurrentRow.IsNewRow;
             btnSua.Enabled = hasRow;
             btnXoa.Enabled = hasRow;
             btnInBarcodeRow.Enabled = hasRow;
+            if (updateBanner)
+            {
+                if (hasRow)
+                {
+                    string stt = dgvDanhSach.CurrentRow.Cells["stt"].Value?.ToString() ?? "";
+                    string fullName = dgvDanhSach.CurrentRow.Cells["full_name"].Value?.ToString() ?? "";
+                    string dob = dgvDanhSach.CurrentRow.Cells["dob"].Value?.ToString() ?? "";
+                    UpdateBanner(stt, fullName, dob);
+                }
+                else
+                {
+                    UpdateBanner("", "", "");
+                }
+            }
+        }
+
+        private void UpdateBanner(string stt, string fullName, string dob)
+        {
+            if (lblBanner == null) return;
+            var parts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(stt)) parts.Add(stt.Trim().ToUpperInvariant());
+            if (!string.IsNullOrWhiteSpace(fullName)) parts.Add(fullName.Trim().ToUpperInvariant());
+            if (!string.IsNullOrWhiteSpace(dob)) parts.Add(dob.Trim().ToUpperInvariant());
+            lblBanner.Text = parts.Count > 0 ? string.Join(" - ", parts) : DefaultBannerText;
+            FitBannerFont();
+        }
+
+        private void FitBannerFont()
+        {
+            if (lblBanner == null || lblBanner.Width <= 80) return;
+            float availW = Math.Max(200f, lblBanner.Width - lblBanner.Padding.Horizontal - 8f);
+            float size = 24f;
+            using (var g = lblBanner.CreateGraphics())
+            {
+                while (size > 15f)
+                {
+                    using (var f = new Font("Times New Roman", size, FontStyle.Bold))
+                    {
+                        if (g.MeasureString(lblBanner.Text ?? "", f).Width <= availW)
+                            break;
+                    }
+                    size -= 1f;
+                }
+            }
+            if (Math.Abs(lblBanner.Font.Size - size) > 0.1f)
+            {
+                lblBanner.Font = new Font("Times New Roman", size, FontStyle.Bold);
+            }
         }
 
         private void LoadTable()
         {
             DataTable dt = DatabaseHelper.SearchPatients(dtTuNgay.Value.Date, dtDenNgay.Value.Date, txtTimKiem.Text);
-            dgvDanhSach.DataSource = dt;
+            suppressBannerSelectionUpdate = true;
+            try
+            {
+                dgvDanhSach.DataSource = dt;
+            }
+            finally
+            {
+                suppressBannerSelectionUpdate = false;
+            }
             if (dgvDanhSach.Columns.Contains("id")) dgvDanhSach.Columns["id"].Visible = false;
             if (dgvDanhSach.Columns.Contains("stt")) { dgvDanhSach.Columns["stt"].HeaderText = "STT"; dgvDanhSach.Columns["stt"].FillWeight = 55; }
             if (dgvDanhSach.Columns.Contains("full_name")) { dgvDanhSach.Columns["full_name"].HeaderText = "Họ và tên"; dgvDanhSach.Columns["full_name"].FillWeight = 210; }
