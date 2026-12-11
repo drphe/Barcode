@@ -78,7 +78,7 @@ namespace QLKhamsuckhoe
         {
             foreach (Control c in parent.Controls)
             {
-                if (c is Button || c is CheckBox || c is MenuStrip)
+                if (c is Button || c is CheckBox || c is RadioButton || c is MenuStrip)
                 {
                     c.Cursor = Cursors.Hand;
                 }
@@ -96,8 +96,13 @@ namespace QLKhamsuckhoe
                 }
                 else if (c is ComboBox cb)
                 {
+                    cb.Cursor = Cursors.Hand;
                     cb.Enter += (s, e) => { cb.BackColor = Color.FromArgb(255, 255, 192); };
                     cb.Leave += (s, e) => { cb.BackColor = SystemColors.Window; };
+                }
+                else if (c is DateTimePicker dtp)
+                {
+                    dtp.Cursor = Cursors.Hand;
                 }
 
                 if (c.HasChildren)

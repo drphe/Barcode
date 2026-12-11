@@ -208,48 +208,59 @@ namespace QLKhamsuckhoe
             float rightW = inner.Width - leftW - 2f;
             bool hasUnit = !string.IsNullOrWhiteSpace(item.Title);
             bool hasPatient = !string.IsNullOrWhiteSpace(item.SubTitle);
-            float topH = (hasUnit || hasPatient) ? (inner.Height * 0.27f) : 0f;
+            float headerBottomY = inner.Y;
 
             if (hasPatient)
             {
-                // Đẩy dòng tên BN (tuổi) sát góc trái toàn tem, tên đơn vị bên phải
+                // Tem bệnh nhân: ưu tiên hiển thị tối đa TÊN (NĂM SINH) sát góc trái; nếu 1 dòng thì in đơn vị nhỏ ở dòng dưới, nếu dài 2 dòng thì ẩn đơn vị
                 string patText = item.SubTitle.Trim().ToUpper();
                 string unitText = hasUnit ? item.Title.Trim() : "";
-                using (var patFont = new Font("Times New Roman", 9.5f, FontStyle.Bold))
-                using (var unitFont = new Font("Times New Roman", 8.5f, FontStyle.Regular))
-                using (var sfLeftPat = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-                using (var sfRightUnit = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                using (var patFont = new Font("Times New Roman", 9.2f, FontStyle.Bold))
+                using (var unitFont = new Font("Times New Roman", 6.8f, FontStyle.Regular))
+                using (var sfWrapPat = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Near, Trimming = StringTrimming.EllipsisWord })
+                using (var sfUnitLine = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
-                    if (string.IsNullOrEmpty(unitText))
+                    float singleLineH = g.MeasureString("A", patFont).Height;
+                    SizeF patSz = g.MeasureString(patText, patFont, (int)inner.Width, sfWrapPat);
+                    bool isTwoLines = patSz.Height > singleLineH * 1.45f;
+
+                    if (isTwoLines)
                     {
-                        g.DrawString(patText, patFont, Brushes.Black, new RectangleF(inner.X, inner.Y, inner.Width, topH), sfLeftPat);
+                        float boxH = Math.Min(inner.Height * 0.40f, singleLineH * 2.1f);
+                        g.DrawString(patText, patFont, Brushes.Black, new RectangleF(inner.X, inner.Y, inner.Width, boxH), sfWrapPat);
+                        headerBottomY = inner.Y + boxH;
                     }
                     else
                     {
-                        float patMeasured = g.MeasureString(patText, patFont, 1000, sfLeftPat).Width + 3f;
-                        float patBoxW = Math.Min(patMeasured, inner.Width * 0.72f);
-                        float unitBoxW = Math.Max(0f, inner.Width - patBoxW);
-                        g.DrawString(patText, patFont, Brushes.Black, new RectangleF(inner.X, inner.Y, patBoxW, topH), sfLeftPat);
-                        if (unitBoxW > 12f)
-                            g.DrawString(unitText, unitFont, Brushes.Black, new RectangleF(inner.X + patBoxW, inner.Y, unitBoxW, topH), sfRightUnit);
+                        float line1H = singleLineH + 1f;
+                        g.DrawString(patText, patFont, Brushes.Black, new RectangleF(inner.X, inner.Y, inner.Width, line1H), sfWrapPat);
+                        headerBottomY = inner.Y + line1H;
+                        if (!string.IsNullOrEmpty(unitText))
+                        {
+                            float unitH = 10f;
+                            g.DrawString(unitText, unitFont, Brushes.Black, new RectangleF(inner.X, headerBottomY, inner.Width, unitH), sfUnitLine);
+                            headerBottomY += unitH;
+                        }
                     }
                 }
             }
             else if (hasUnit)
             {
-                // Tem in hàng loạt: tên đơn vị in hoa to, in đậm đặt sát góc trái như tem bệnh nhân
+                // Tem in hàng loạt: tên đơn vị in hoa to, in đậm đặt sát góc trái
+                float topH = inner.Height * 0.27f;
                 using (var unitFont = new Font("Times New Roman", 9.5f, FontStyle.Bold))
                 using (var sfUnit = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
                     g.DrawString(item.Title.Trim().ToUpper(), unitFont, Brushes.Black,
                         new RectangleF(inner.X, inner.Y, inner.Width, topH), sfUnit);
                 }
+                headerBottomY = inner.Y + topH;
             }
 
             // Cột trái: in to đậm 3 số cuối ID, tự co cỡ chữ nếu cần để không bao giờ bị mất số
             bool hasTopHeader = hasPatient || hasUnit;
-            float leftY = hasTopHeader ? (inner.Y + topH + 1f) : inner.Y;
-            float leftH = hasTopHeader ? (inner.Height - topH - 1f) : inner.Height;
+            float leftY = hasTopHeader ? (headerBottomY + 1f) : inner.Y;
+            float leftH = hasTopHeader ? (inner.Bottom - leftY) : inner.Height;
             var leftRect = new RectangleF(inner.X, leftY, leftW, leftH);
             float bigSize = 24.0f;
             using (var sfLeft = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
@@ -269,8 +280,8 @@ namespace QLKhamsuckhoe
                 }
             }
 
-            float botH = inner.Height * 0.27f;
-            float barTop = inner.Y + (topH > 0 ? topH + 2f : inner.Height * 0.08f);
+            float botH = inner.Height * 0.25f;
+            float barTop = hasTopHeader ? (headerBottomY + 2f) : (inner.Y + inner.Height * 0.08f);
             float barH = Math.Max(12f, inner.Height - (barTop - inner.Y) - botH - 2f);
 
             bool[] bars = EncodeCode128B(fullCode);

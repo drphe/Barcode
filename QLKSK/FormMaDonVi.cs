@@ -132,10 +132,10 @@ namespace QLKhamsuckhoe
             DataTable dt = DatabaseHelper.SearchUnits(txtSearch != null ? txtSearch.Text : "");
             dgvUnits.DataSource = dt;
             if (dgvUnits.Columns.Contains("sid")) dgvUnits.Columns["sid"].Visible = false;
-            if (dgvUnits.Columns.Contains("code")) { dgvUnits.Columns["code"].HeaderText = "Mã đơn vị"; dgvUnits.Columns["code"].FillWeight = 20; }
-            if (dgvUnits.Columns.Contains("name")) { dgvUnits.Columns["name"].HeaderText = "Tên đơn vị"; dgvUnits.Columns["name"].FillWeight = 45; }
-            if (dgvUnits.Columns.Contains("last_serial")) { dgvUnits.Columns["last_serial"].HeaderText = "STT gần nhất"; dgvUnits.Columns["last_serial"].FillWeight = 15; }
-            if (dgvUnits.Columns.Contains("last_printed_at")) { dgvUnits.Columns["last_printed_at"].HeaderText = "Lần in gần nhất"; dgvUnits.Columns["last_printed_at"].FillWeight = 20; }
+            if (dgvUnits.Columns.Contains("code")) { dgvUnits.Columns["code"].HeaderText = "Mã đơn vị"; dgvUnits.Columns["code"].FillWeight = 25; }
+            if (dgvUnits.Columns.Contains("name")) { dgvUnits.Columns["name"].HeaderText = "Tên đơn vị"; dgvUnits.Columns["name"].FillWeight = 75; }
+            if (dgvUnits.Columns.Contains("last_serial")) dgvUnits.Columns["last_serial"].Visible = false;
+            if (dgvUnits.Columns.Contains("last_printed_at")) dgvUnits.Columns["last_printed_at"].Visible = false;
         }
 
         private bool ValidateInputs(out string code, out string name)

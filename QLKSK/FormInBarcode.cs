@@ -43,59 +43,66 @@ namespace QLKhamsuckhoe
         private void BuildUI()
         {
             this.Text = "IN BARCODE";
-            this.Size = new Size(760, 390);
+            this.Size = new Size(920, 460);
             this.StartPosition = FormStartPosition.CenterParent;
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
             this.MinimizeBox = false;
-            this.Font = new Font("Segoe UI", 9.5f);
+            this.BackColor = SystemColors.Control;
+            this.Font = new Font("Times New Roman", 12f, FontStyle.Regular);
 
             var pnlLeft = new GroupBox
             {
                 Text = "Thông tin in barcode",
-                Location = new Point(12, 10),
-                Size = new Size(340, 330)
+                Location = new Point(12, 12),
+                Size = new Size(410, 396),
+                Font = new Font("Times New Roman", 12f, FontStyle.Bold)
             };
 
-            int y = 28;
+            int y = 34;
             AddField(pnlLeft, "Mã đơn vị (3 số):", ref txtUnitCode, y, "100");
             txtUnitCode.TextChanged += (s, e) => OnUnitCodeChanged();
-            y += 36;
+            y += 42;
             AddField(pnlLeft, "Tên đơn vị:", ref txtUnitName, y, "");
-            y += 36;
+            y += 42;
             AddField(pnlLeft, "Số lượng:", ref txtQuantity, y, "10");
             txtQuantity.TextChanged += (s, e) => UpdateEndNo();
-            y += 36;
+            y += 42;
             AddField(pnlLeft, "Số bắt đầu:", ref txtStartNo, y, "100001");
             txtStartNo.TextChanged += (s, e) => UpdateEndNo();
-            y += 36;
+            y += 42;
             AddField(pnlLeft, "Số kết thúc (auto):", ref txtEndNo, y, "");
             txtEndNo.ReadOnly = true;
             txtEndNo.BackColor = Color.WhiteSmoke;
-            y += 36;
+            y += 42;
 
-            pnlLeft.Controls.Add(new Label { Text = "Số ống (1-5):", Location = new Point(12, y + 3), AutoSize = true });
+            pnlLeft.Controls.Add(new Label
+            {
+                Text = "Số ống (1-5):",
+                Location = new Point(14, y + 4),
+                AutoSize = true,
+                Font = new Font("Times New Roman", 12f, FontStyle.Regular)
+            });
             cboTubes = new ComboBox
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                Location = new Point(150, y),
-                Size = new Size(170, 25)
+                Location = new Point(176, y),
+                Size = new Size(216, 28),
+                Font = new Font("Times New Roman", 12.5f, FontStyle.Regular)
             };
             for (int t = 1; t <= 5; t++) cboTubes.Items.Add(t.ToString());
             cboTubes.SelectedIndex = 0;
             pnlLeft.Controls.Add(cboTubes);
-            y += 36;
-
-
+            y += 46;
 
             btnPrint = new Button
             {
                 Text = "IN BARCODE",
-                Font = new Font("Segoe UI", 10f, FontStyle.Bold),
+                Font = new Font("Times New Roman", 12.5f, FontStyle.Bold),
                 BackColor = Color.FromArgb(40, 120, 200),
                 ForeColor = Color.White,
-                Location = new Point(85, y),
-                Size = new Size(170, 34)
+                Location = new Point(105, y),
+                Size = new Size(200, 40)
             };
             btnPrint.Click += BtnPrint_Click;
             pnlLeft.Controls.Add(btnPrint);
@@ -103,19 +110,31 @@ namespace QLKhamsuckhoe
             var pnlRight = new GroupBox
             {
                 Text = "10 đơn vị gần đây",
-                Location = new Point(362, 10),
-                Size = new Size(370, 330)
+                Location = new Point(434, 12),
+                Size = new Size(458, 396),
+                Font = new Font("Times New Roman", 12f, FontStyle.Bold)
             };
 
-            pnlRight.Controls.Add(new Label { Text = "Tìm kiếm:", Location = new Point(10, 28), AutoSize = true });
-            txtSearch = new TextBox { Location = new Point(85, 24), Size = new Size(270, 25) };
+            pnlRight.Controls.Add(new Label
+            {
+                Text = "Tìm kiếm:",
+                Location = new Point(12, 34),
+                AutoSize = true,
+                Font = new Font("Times New Roman", 12f, FontStyle.Regular)
+            });
+            txtSearch = new TextBox
+            {
+                Location = new Point(98, 30),
+                Size = new Size(346, 28),
+                Font = new Font("Times New Roman", 12.5f, FontStyle.Regular)
+            };
             txtSearch.TextChanged += (s, e) => RefreshGrid(txtSearch.Text);
             pnlRight.Controls.Add(txtSearch);
 
             dgvRecent = new DataGridView
             {
-                Location = new Point(10, 58),
-                Size = new Size(348, 260),
+                Location = new Point(12, 68),
+                Size = new Size(432, 314),
                 ReadOnly = true,
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
@@ -123,9 +142,13 @@ namespace QLKhamsuckhoe
                 MultiSelect = false,
                 RowHeadersVisible = false,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                BackgroundColor = SystemColors.Window,
+                Font = new Font("Times New Roman", 12f, FontStyle.Regular),
                 ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.EnableResizing,
                 ColumnHeadersHeight = 38
             };
+            dgvRecent.RowTemplate.Height = 28;
+            dgvRecent.ColumnHeadersDefaultCellStyle.Font = new Font("Times New Roman", 11.5f, FontStyle.Bold);
             dgvRecent.Columns.Add("Code", "Mã");
             dgvRecent.Columns.Add("Name", "Tên đơn vị");
             dgvRecent.Columns.Add("Serial", "Serial cuối");
@@ -135,12 +158,25 @@ namespace QLKhamsuckhoe
 
             this.Controls.Add(pnlLeft);
             this.Controls.Add(pnlRight);
+            UIHelper.ApplyFormStyle(this);
         }
 
         private void AddField(Control parent, string label, ref TextBox tb, int y, string def)
         {
-            parent.Controls.Add(new Label { Text = label, Location = new Point(12, y + 3), AutoSize = true });
-            tb = new TextBox { Location = new Point(150, y), Size = new Size(170, 25), Text = def };
+            parent.Controls.Add(new Label
+            {
+                Text = label,
+                Location = new Point(14, y + 4),
+                AutoSize = true,
+                Font = new Font("Times New Roman", 12f, FontStyle.Regular)
+            });
+            tb = new TextBox
+            {
+                Location = new Point(176, y),
+                Size = new Size(216, 28),
+                Text = def,
+                Font = new Font("Times New Roman", 12.5f, FontStyle.Regular)
+            };
             parent.Controls.Add(tb);
         }
 

@@ -547,12 +547,12 @@ namespace QLKhamsuckhoe
                 {
                     string nextFree = GetNextAvailableFromDisplayed(stt);
                     MessageBox.Show(
-                        string.Format("Mã barcode '{0}' đã bị trùng trong danh sách đang hiển thị!\nHệ thống đã tự động tăng sang mã mới: {1}", stt, nextFree),
-                        "Trùng barcode", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        string.Format("Mã barcode '{0}' đã bị trùng trong danh sách đang hiển thị!\nHệ thống tự động tăng sang mã mới: {1}, lưu bệnh nhân và in barcode.", stt, nextFree),
+                        "Trùng barcode", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    stt = nextFree;
                     txtAutoStartId.Text = nextFree;
                     txtStt.Text = nextFree;
                     AutoFillUnitFromId(nextFree);
-                    txtTen.Focus();
                 }
                 else
                 {
@@ -561,8 +561,8 @@ namespace QLKhamsuckhoe
                         "Trùng barcode", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     txtStt.SelectAll();
                     txtStt.Focus();
+                    return;
                 }
-                return;
             }
 
             var model = new PatientModel
@@ -872,7 +872,7 @@ namespace QLKhamsuckhoe
                 var lblInfo = new Label
                 {
                     Text = string.Format(
-                        "Phiên bản: v{0}\nTác giả: [Tên tác giả]\nSĐT liên hệ: [Số điện thoại]",
+                        "Phiên bản: v{0}\nTác giả: Bs Phê\nSĐT liên hệ: 0582580999",
                         Application.ProductVersion),
                     Location = new Point(104, 56),
                     Size = new Size(310, 95),
@@ -890,6 +890,7 @@ namespace QLKhamsuckhoe
                 };
                 dlg.AcceptButton = btnOk;
                 dlg.Controls.Add(btnOk);
+                UIHelper.ApplyFormStyle(dlg);
                 dlg.ShowDialog(this);
             }
         }

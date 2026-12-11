@@ -26,9 +26,10 @@ namespace QLKhamsuckhoe
         private void BuildUI()
         {
             this.Text = "Chọn bệnh nhân từ Excel để thêm vào CSDL";
-            this.Size = new Size(1020, 600);
+            this.Size = new Size(1080, 650);
             this.StartPosition = FormStartPosition.CenterParent;
-            this.Font = new Font("Times New Roman", 11.25f);
+            this.BackColor = SystemColors.Control;
+            this.Font = new Font("Times New Roman", 12f);
 
             var top = new Panel { Dock = DockStyle.Top, Height = 54, BorderStyle = BorderStyle.FixedSingle };
             top.Controls.Add(new Label { Text = "Tìm nhanh:", Location = new Point(12, 16), AutoSize = true });
