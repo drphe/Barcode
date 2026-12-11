@@ -82,7 +82,7 @@ namespace QLKhamsuckhoe
                 Size = new Size(170, 25)
             };
             for (int t = 1; t <= 5; t++) cboTubes.Items.Add(t.ToString());
-            cboTubes.SelectedIndex = 3;
+            cboTubes.SelectedIndex = 0;
             pnlLeft.Controls.Add(cboTubes);
             y += 36;
 
@@ -286,7 +286,7 @@ namespace QLKhamsuckhoe
 
                 SaveUnit(code, name, end);
                 RefreshGrid(txtSearch.Text);
-                MessageBox.Show(string.Format("Đã gửi in {0} mã ({1}..{2}, {3} ống/mã).", qty, start, end, tubes),
+                MessageBox.Show("Đã gửi lệnh in hàng loạt.",
                     "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)

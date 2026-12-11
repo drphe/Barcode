@@ -175,7 +175,7 @@ namespace QLKhamsuckhoe
             chkMienDich = AddCheck("Miễn Dịch", 300, false, topPanel);
             chkMaTuy = AddCheck("Ma túy", 405, false, topPanel);
             chkGhiChu = AddCheck("Ghi chú", 488, true, topPanel);
-            chkFullDob = AddCheck("Ngày sinh đầy đủ", 575, true, topPanel);
+            chkFullDob = AddCheck("Ngày sinh đầy đủ", 575, false, topPanel);
 
             lblOrientation = new Label
             {
@@ -551,25 +551,23 @@ namespace QLKhamsuckhoe
         {
             var cols = BuildColumns();
 
-            using (var titleFont = new Font("Times New Roman", baseFontPt + 4.5f, FontStyle.Bold))
-            using (var subFont = new Font("Times New Roman", baseFontPt, FontStyle.Italic))
-            using (var headerFont = new Font("Times New Roman", Math.Max(7.0f, baseFontPt - 0.5f), FontStyle.Bold))
-            using (var cellFont = new Font("Times New Roman", Math.Max(7.0f, baseFontPt - 0.5f), FontStyle.Regular))
-            using (var boldCellFont = new Font("Times New Roman", Math.Max(7.0f, baseFontPt - 0.5f), FontStyle.Bold))
-            using (var monoFont = new Font("Consolas", Math.Max(6.5f, baseFontPt - 1.5f), FontStyle.Regular))
+            using (var titleFont = new Font("Times New Roman", baseFontPt + 5.0f, FontStyle.Bold))
+            using (var subFont = new Font("Times New Roman", baseFontPt + 0.5f, FontStyle.Italic))
+            using (var headerFont = new Font("Times New Roman", baseFontPt, FontStyle.Bold))
+            using (var cellFont = new Font("Times New Roman", baseFontPt, FontStyle.Regular))
+            using (var boldCellFont = new Font("Times New Roman", baseFontPt, FontStyle.Bold))
             using (var headerFill = new SolidBrush(Color.FromArgb(243, 244, 246)))
-            using (var sttBrush = new SolidBrush(Color.FromArgb(68, 68, 68)))
-            using (var borderPen = new Pen(Color.Black, 1.0f))
-            using (var headerSf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
-            using (var centerSf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-            using (var leftSf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            using (var borderPen = new Pen(Color.Black, 0.9f))
+            using (var headerSf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            using (var centerSf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
+            using (var wrapLeftSf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center })
             {
                 float y = margin.Top;
                 string title = "DANH SÁCH KSK " + (txtDonVi.Text ?? "").Trim().ToUpper();
                 g.DrawString(title, titleFont, Brushes.Black, new RectangleF(margin.Left, y, margin.Width, 26), centerSf);
                 y += 26;
 
-                string sub = string.Format("Ngày: {0}   |   Tổng số: {1} người", txtNgay.Text.Trim(), rows.Count);
+                string sub = string.Format("Ngày: {0}  |  Tổng số: {1} người", txtNgay.Text.Trim(), rows.Count);
                 g.DrawString(sub, subFont, Brushes.Black, new RectangleF(margin.Left, y, margin.Width, 20), centerSf);
                 y += 24;
 
@@ -577,12 +575,12 @@ namespace QLKhamsuckhoe
                 foreach (string c in cols)
                 {
                     if (c == "STT") weights.Add(0.55f);
-                    else if (c == "ID") weights.Add(1.00f);
-                    else if (c == "Họ và tên") weights.Add(2.85f);
-                    else if (c == "Ngày sinh" || c == "Năm sinh") weights.Add(1.25f);
-                    else if (c == "Giới") weights.Add(0.65f);
+                    else if (c == "ID") weights.Add(0.95f);
+                    else if (c == "Họ và tên") weights.Add(3.00f);
+                    else if (c == "Ngày sinh" || c == "Năm sinh") weights.Add(1.05f);
+                    else if (c == "Giới") weights.Add(0.68f);
                     else if (c == "CCCD") weights.Add(1.65f);
-                    else if (c == "Ghi chú") weights.Add(1.30f);
+                    else if (c == "Ghi chú") weights.Add(1.05f);
                     else weights.Add(0.95f);
                 }
                 float totalW = 0;
@@ -591,8 +589,8 @@ namespace QLKhamsuckhoe
                 for (int i = 0; i < cols.Count; i++)
                     colWidths[i] = margin.Width * (weights[i] / totalW);
 
-                float rowH = Math.Max(21f, baseFontPt * 2.2f);
-                float headerH = Math.Max(26f, rowH + 6f);
+                float baseRowH = Math.Max(22f, baseFontPt * 2.3f);
+                float headerH = Math.Max(32f, baseRowH + 10f);
                 float x = margin.Left;
                 for (int i = 0; i < cols.Count; i++)
                 {
@@ -607,48 +605,53 @@ namespace QLKhamsuckhoe
                 }
                 y += headerH;
 
+                int nameColIdx = cols.IndexOf("Họ và tên");
+                float nameColW = nameColIdx >= 0 ? Math.Max(40f, colWidths[nameColIdx] - 8f) : 180f;
+
                 while (currentRowIdx < rows.Count)
                 {
-                    if (y + rowH > margin.Bottom)
+                    var item = rows[currentRowIdx];
+                    string fullName = string.IsNullOrEmpty(item.HoTen) ? "—" : item.HoTen.ToUpper();
+                    SizeF nameSz = g.MeasureString(fullName, cellFont, (int)nameColW, wrapLeftSf);
+                    float thisRowH = Math.Max(baseRowH, nameSz.Height + 8f);
+
+                    if (y + thisRowH > margin.Bottom)
                         return true;
 
-                    var item = rows[currentRowIdx];
                     x = margin.Left;
                     for (int i = 0; i < cols.Count; i++)
                     {
-                        var rect = new RectangleF(x, y, colWidths[i], rowH);
+                        var rect = new RectangleF(x, y, colWidths[i], thisRowH);
                         g.DrawRectangle(borderPen, rect.X, rect.Y, rect.Width, rect.Height);
 
                         string val = "";
                         Font f = cellFont;
-                        Brush b = Brushes.Black;
                         StringFormat sf = centerSf;
-                        var textRect = new RectangleF(rect.X + 3, rect.Y + 1, Math.Max(1, rect.Width - 6), Math.Max(1, rect.Height - 2));
+                        var textRect = new RectangleF(rect.X + 4, rect.Y + 2, Math.Max(1, rect.Width - 8), Math.Max(1, rect.Height - 4));
 
                         string colName = cols[i];
-                        if (colName == "STT") { val = (currentRowIdx + 1).ToString(); b = sttBrush; }
+                        if (colName == "STT") { val = (currentRowIdx + 1).ToString(); }
                         else if (colName == "ID") { val = string.IsNullOrEmpty(item.MaId) ? "—" : item.MaId; f = boldCellFont; }
                         else if (colName == "Họ và tên")
                         {
-                            val = string.IsNullOrEmpty(item.HoTen) ? "—" : item.HoTen.ToUpper();
-                            f = boldCellFont;
-                            sf = leftSf;
+                            val = fullName;
+                            sf = wrapLeftSf;
                         }
                         else if (colName == "Ngày sinh" || colName == "Năm sinh") { val = FormatDobForPrint(item.NamSinh); }
                         else if (colName == "Giới") { val = string.IsNullOrEmpty(item.GioiTinh) ? "—" : item.GioiTinh; }
-                        else if (colName == "CCCD") { val = string.IsNullOrEmpty(item.SoCccd) ? "—" : item.SoCccd; f = monoFont; }
+                        else if (colName == "CCCD") { val = string.IsNullOrEmpty(item.SoCccd) ? "—" : item.SoCccd; }
                         else if (colName == "Ghi chú")
                         {
                             val = item.GhiChu;
-                            sf = leftSf;
+                            sf = wrapLeftSf;
                         }
 
                         g.SetClip(rect);
-                        g.DrawString(val, f, b, textRect, sf);
+                        g.DrawString(val, f, Brushes.Black, textRect, sf);
                         g.ResetClip();
                         x += colWidths[i];
                     }
-                    y += rowH;
+                    y += thisRowH;
                     currentRowIdx++;
                 }
 

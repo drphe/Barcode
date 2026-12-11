@@ -108,7 +108,7 @@ namespace QLKhamsuckhoe
         public static void PrintBatchWindows(List<BarcodePrintItem> items, string printerName)
         {
             if (items == null || items.Count == 0) return;
-            int idx = 0;
+            int pageStartIdx = 0;
 
             using (var doc = new PrintDocument())
             {
@@ -116,76 +116,98 @@ namespace QLKhamsuckhoe
                     doc.PrinterSettings.PrinterName = printerName;
 
                 doc.DocumentName = "Barcode_" + items[0].Code;
-                doc.DefaultPageSettings.PaperSize = new PaperSize("Barcode50x25", 197, 98);
-                doc.DefaultPageSettings.Margins = new Margins(4, 4, 4, 4);
+                // Khổ giấy tem 4 (2 cột x 2 hàng, ~80x50mm)
+                doc.DefaultPageSettings.PaperSize = new PaperSize("Barcode4Up", 315, 197);
+                doc.DefaultPageSettings.Margins = new Margins(2, 2, 2, 2);
                 doc.PrintController = new StandardPrintController();
 
                 doc.PrintPage += (s, ev) =>
                 {
-                    var item = items[idx];
-                    idx++;
-
-                    bool[] bars = EncodeCode128B(item.Code);
                     Graphics g = ev.Graphics;
                     g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
                     g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.None;
 
-                    RectangleF bounds = new RectangleF(0, 0, ev.PageBounds.Width, ev.PageBounds.Height);
-                    if (bounds.Width <= 0 || bounds.Height <= 0)
-                        bounds = new RectangleF(0, 0, 197, 98);
+                    RectangleF page = new RectangleF(0, 0, ev.PageBounds.Width, ev.PageBounds.Height);
+                    if (page.Width <= 0 || page.Height <= 0)
+                        page = new RectangleF(0, 0, 315, 197);
 
-                    g.FillRectangle(Brushes.White, 0, 0, bounds.Width, bounds.Height);
+                    g.FillRectangle(Brushes.White, 0, 0, page.Width, page.Height);
 
-                    float barTop = string.IsNullOrWhiteSpace(item.Title) ? bounds.Height * 0.10f : bounds.Height * 0.23f;
-                    float barHeight = bounds.Height * 0.48f;
+                    float cellW = page.Width / 2f;
+                    float cellH = page.Height / 2f;
 
-                    if (!string.IsNullOrWhiteSpace(item.Title))
+                    for (int slot = 0; slot < 4; slot++)
                     {
-                        using (var nameFont = new Font("Arial", 7.5f, FontStyle.Bold))
-                        using (var sf = new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
-                        {
-                            g.DrawString(item.Title.Trim(), nameFont, Brushes.Black,
-                                new RectangleF(4, bounds.Height * 0.03f, bounds.Width - 8, bounds.Height * 0.19f), sf);
-                        }
+                        int itemIdx = pageStartIdx + slot;
+                        if (itemIdx >= items.Count) break;
+
+                        int col = slot % 2;
+                        int row = slot / 2;
+                        var cell = new RectangleF(col * cellW, row * cellH, cellW, cellH);
+                        DrawSmallBarcodeLabel(g, cell, items[itemIdx]);
                     }
 
-                    if (bars.Length > 0)
-                    {
-                        int quietModules = 10;
-                        float totalModules = bars.Length + quietModules * 2;
-                        float modW = (bounds.Width * 0.92f) / totalModules;
-                        float startX = (bounds.Width - totalModules * modW) / 2f + quietModules * modW;
-
-                        int runStart = -1;
-                        for (int i = 0; i <= bars.Length; i++)
-                        {
-                            bool isBar = (i < bars.Length) && bars[i];
-                            if (isBar && runStart < 0)
-                            {
-                                runStart = i;
-                            }
-                            else if (!isBar && runStart >= 0)
-                            {
-                                float x1 = startX + runStart * modW;
-                                float w = (i - runStart) * modW;
-                                g.FillRectangle(Brushes.Black, x1, barTop, w, barHeight);
-                                runStart = -1;
-                            }
-                        }
-                    }
-
-                    using (var codeFont = new Font("Arial", 8.5f, FontStyle.Bold))
-                    using (var sf = new StringFormat { Alignment = StringAlignment.Center })
-                    {
-                        string label = string.Format("{0}  ({1}/{2})", item.Code, item.TubeIndex, item.TubeTotal);
-                        g.DrawString(label, codeFont, Brushes.Black,
-                            new RectangleF(2, bounds.Height * 0.73f, bounds.Width - 4, bounds.Height * 0.24f), sf);
-                    }
-
-                    ev.HasMorePages = idx < items.Count;
+                    pageStartIdx += 4;
+                    ev.HasMorePages = pageStartIdx < items.Count;
                 };
 
                 doc.Print();
+            }
+        }
+
+        private static void DrawSmallBarcodeLabel(Graphics g, RectangleF cell, BarcodePrintItem item)
+        {
+            float padX = cell.Width * 0.04f;
+            float topH = string.IsNullOrWhiteSpace(item.Title) ? 0f : cell.Height * 0.21f;
+            float botH = cell.Height * 0.22f;
+            float barTop = cell.Y + (topH > 0 ? topH + 1f : cell.Height * 0.08f);
+            float barH = Math.Max(14f, cell.Height - (barTop - cell.Y) - botH - 2f);
+
+            if (!string.IsNullOrWhiteSpace(item.Title))
+            {
+                using (var nameFont = new Font("Arial", 6.5f, FontStyle.Bold))
+                using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                {
+                    g.DrawString(item.Title.Trim(), nameFont, Brushes.Black,
+                        new RectangleF(cell.X + 2, cell.Y + 2, cell.Width - 4, topH), sf);
+                }
+            }
+
+            bool[] bars = EncodeCode128B(item.Code);
+            if (bars.Length > 0)
+            {
+                int quietModules = 8;
+                float totalModules = bars.Length + quietModules * 2;
+                float usableW = cell.Width - padX * 2;
+                float modW = usableW / totalModules;
+                float startX = cell.X + (cell.Width - totalModules * modW) / 2f + quietModules * modW;
+
+                int runStart = -1;
+                for (int i = 0; i <= bars.Length; i++)
+                {
+                    bool isBar = (i < bars.Length) && bars[i];
+                    if (isBar && runStart < 0)
+                    {
+                        runStart = i;
+                    }
+                    else if (!isBar && runStart >= 0)
+                    {
+                        float x1 = startX + runStart * modW;
+                        float w = (i - runStart) * modW;
+                        g.FillRectangle(Brushes.Black, x1, barTop, w, barH);
+                        runStart = -1;
+                    }
+                }
+            }
+
+            using (var codeFont = new Font("Arial", 7.5f, FontStyle.Bold))
+            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            {
+                string label = item.TubeTotal > 1
+                    ? string.Format("{0} ({1}/{2})", item.Code, item.TubeIndex, item.TubeTotal)
+                    : item.Code;
+                g.DrawString(label, codeFont, Brushes.Black,
+                    new RectangleF(cell.X + 2, cell.Bottom - botH - 1, cell.Width - 4, botH), sf);
             }
         }
 
