@@ -148,9 +148,14 @@ namespace QLKhamsuckhoe
                 if (!string.IsNullOrWhiteSpace(printerName))
                     doc.PrinterSettings.PrinterName = printerName;
 
+                bool twoUpOnly = items.Count <= 2;
+                int slotsPerPage = twoUpOnly ? 2 : 4;
+                int paperW = 394;
+                int paperH = twoUpOnly ? 98 : 197;
+
                 doc.DocumentName = "Barcode_" + items[0].Code;
-                // Khổ giấy tem 4 (2 cột x 2 hàng, mỗi tem 50x25mm => tổng 100x50mm)
-                doc.DefaultPageSettings.PaperSize = new PaperSize("Barcode4Up", 394, 197);
+                // In 2 tem dùng khổ 100x25mm (394x98), in 4 tem dùng khổ 100x50mm (394x197)
+                doc.DefaultPageSettings.PaperSize = new PaperSize(twoUpOnly ? "Barcode2Up" : "Barcode4Up", paperW, paperH);
                 doc.DefaultPageSettings.Margins = new Margins(0, 0, 0, 0);
                 doc.OriginAtMargins = false;
                 doc.PrintController = new StandardPrintController();
@@ -163,7 +168,7 @@ namespace QLKhamsuckhoe
 
                     RectangleF page = new RectangleF(0, 0, ev.PageBounds.Width, ev.PageBounds.Height);
                     if (page.Width <= 0 || page.Height <= 0)
-                        page = new RectangleF(0, 0, 394, 197);
+                        page = new RectangleF(0, 0, paperW, paperH);
 
                     g.FillRectangle(Brushes.White, 0, 0, page.Width, page.Height);
 
@@ -172,20 +177,20 @@ namespace QLKhamsuckhoe
                     float usableW = page.Width - outerPadX * 2f;
                     float usableH = page.Height - outerPadY * 2f;
                     float cellW = usableW / 2f;
-                    float cellH = usableH / 2f;
+                    float cellH = twoUpOnly ? usableH : (usableH / 2f);
 
-                    for (int slot = 0; slot < 4; slot++)
+                    for (int slot = 0; slot < slotsPerPage; slot++)
                     {
                         int itemIdx = pageStartIdx + slot;
                         if (itemIdx >= items.Count) break;
 
                         int col = slot % 2;
-                        int row = slot / 2;
+                        int row = twoUpOnly ? 0 : (slot / 2);
                         var cell = new RectangleF(outerPadX + col * cellW, outerPadY + row * cellH, cellW, cellH);
                         DrawSmallBarcodeLabel(g, cell, items[itemIdx]);
                     }
 
-                    pageStartIdx += 4;
+                    pageStartIdx += slotsPerPage;
                     ev.HasMorePages = pageStartIdx < items.Count;
                 };
 

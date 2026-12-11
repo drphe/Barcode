@@ -103,6 +103,12 @@ namespace QLKhamsuckhoe
                 Height = 56,
                 BackColor = Color.FromArgb(192, 192, 255)
             };
+            var pnlLogo = new Panel
+            {
+                Dock = DockStyle.Left,
+                Width = 68,
+                BackColor = Color.FromArgb(192, 192, 255)
+            };
             var picLogo = new PictureBox
             {
                 Location = new Point(14, 4),
@@ -110,21 +116,19 @@ namespace QLKhamsuckhoe
                 SizeMode = PictureBoxSizeMode.Zoom,
                 Image = UIHelper.AppLogo
             };
+            pnlLogo.Controls.Add(picLogo);
             lblBanner = new Label
             {
                 Text = DefaultBannerText,
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleCenter,
-                Padding = new Padding(68, 0, 14, 0),
-                AutoEllipsis = true,
                 Font = new Font("Times New Roman", 24f, FontStyle.Bold),
                 ForeColor = Color.FromArgb(192, 64, 0),
-                BackColor = Color.Transparent
+                BackColor = Color.FromArgb(192, 192, 255)
             };
-            lblBanner.Resize += (s, e) => FitBannerFont();
             pnlBanner.Controls.Add(lblBanner);
-            pnlBanner.Controls.Add(picLogo);
-            picLogo.BringToFront();
+            pnlBanner.Controls.Add(pnlLogo);
+            lblBanner.BringToFront();
             this.Controls.Add(pnlBanner);
             pnlBanner.BringToFront();
 
@@ -769,17 +773,20 @@ namespace QLKhamsuckhoe
 
         private void DgvDanhSach_CellClick(object sender, DataGridViewCellEventArgs e)
         {
-            SyncRowSelectionState(true);
+            DataGridViewRow row = (e.RowIndex >= 0 && e.RowIndex < dgvDanhSach.Rows.Count)
+                ? dgvDanhSach.Rows[e.RowIndex]
+                : dgvDanhSach.CurrentRow;
+            SyncRowSelectionState(true, row);
         }
 
         private void DgvDanhSach_SelectionChanged(object sender, EventArgs e)
         {
-            SyncRowSelectionState(!suppressBannerSelectionUpdate);
+            SyncRowSelectionState(!suppressBannerSelectionUpdate, dgvDanhSach.CurrentRow);
         }
 
-        private void SyncRowSelectionState(bool updateBanner)
+        private void SyncRowSelectionState(bool updateBanner, DataGridViewRow row)
         {
-            bool hasRow = dgvDanhSach.CurrentRow != null && !dgvDanhSach.CurrentRow.IsNewRow;
+            bool hasRow = row != null && !row.IsNewRow;
             btnSua.Enabled = hasRow;
             btnXoa.Enabled = hasRow;
             btnInBarcodeRow.Enabled = hasRow;
@@ -787,9 +794,9 @@ namespace QLKhamsuckhoe
             {
                 if (hasRow)
                 {
-                    string stt = dgvDanhSach.CurrentRow.Cells["stt"].Value?.ToString() ?? "";
-                    string fullName = dgvDanhSach.CurrentRow.Cells["full_name"].Value?.ToString() ?? "";
-                    string dob = dgvDanhSach.CurrentRow.Cells["dob"].Value?.ToString() ?? "";
+                    string stt = row.Cells["stt"].Value?.ToString() ?? "";
+                    string fullName = row.Cells["full_name"].Value?.ToString() ?? "";
+                    string dob = row.Cells["dob"].Value?.ToString() ?? "";
                     UpdateBanner(stt, fullName, dob);
                 }
                 else
@@ -812,20 +819,17 @@ namespace QLKhamsuckhoe
 
         private void FitBannerFont()
         {
-            if (lblBanner == null || lblBanner.Width <= 80) return;
-            float availW = Math.Max(200f, lblBanner.Width - lblBanner.Padding.Horizontal - 8f);
+            if (lblBanner == null || !lblBanner.IsHandleCreated || lblBanner.Width <= 120) return;
+            int availW = Math.Max(200, lblBanner.Width - 16);
             float size = 24f;
-            using (var g = lblBanner.CreateGraphics())
+            while (size > 15f)
             {
-                while (size > 15f)
+                using (var f = new Font("Times New Roman", size, FontStyle.Bold))
                 {
-                    using (var f = new Font("Times New Roman", size, FontStyle.Bold))
-                    {
-                        if (g.MeasureString(lblBanner.Text ?? "", f).Width <= availW)
-                            break;
-                    }
-                    size -= 1f;
+                    if (TextRenderer.MeasureText(lblBanner.Text ?? "", f).Width <= availW)
+                        break;
                 }
+                size -= 1f;
             }
             if (Math.Abs(lblBanner.Font.Size - size) > 0.1f)
             {

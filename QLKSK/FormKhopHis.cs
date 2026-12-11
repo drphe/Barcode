@@ -80,7 +80,15 @@ namespace QLKhamsuckhoe
         private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
         [DllImport("user32.dll")]
+        private static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+        [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
+
+        private const uint GW_HWNDNEXT = 2;
 
         [DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -475,23 +483,43 @@ namespace QLKhamsuckhoe
 
         private IntPtr FindHisWindow()
         {
-            IntPtr found = IntPtr.Zero;
-            EnumWindows((hWnd, lParam) =>
+            uint myPid = (uint)Process.GetCurrentProcess().Id;
+            IntPtr firstOther = IntPtr.Zero;
+
+            // Duyệt theo thứ tự Z-order ngay phía sau cửa sổ Khớp HIS
+            IntPtr h = GetWindow(this.Handle, GW_HWNDNEXT);
+            while (h != IntPtr.Zero)
             {
-                if (hWnd == this.Handle || !IsWindowVisible(hWnd)) return true;
-                var sb = new StringBuilder(512);
-                GetWindowText(hWnd, sb, sb.Capacity);
-                string title = sb.ToString();
-                if (string.IsNullOrWhiteSpace(title)) return true;
-                string upper = title.ToUpperInvariant();
-                if (upper.Contains("VIETTEL-HIS") || upper.Contains("NHẬN BỆNH PHẨM"))
+                if (IsWindowVisible(h) && !IsIconic(h))
                 {
-                    found = hWnd;
-                    return false;
+                    uint pid;
+                    GetWindowThreadProcessId(h, out pid);
+                    if (pid != myPid)
+                    {
+                        var sb = new StringBuilder(512);
+                        GetWindowText(h, sb, sb.Capacity);
+                        string title = sb.ToString().Trim();
+                        RECT rc;
+                        GetWindowRect(h, out rc);
+                        int w = rc.Right - rc.Left;
+                        int hh = rc.Bottom - rc.Top;
+
+                        if (!string.IsNullOrEmpty(title) && w >= 300 && hh >= 200
+                            && !title.Equals("Program Manager", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (firstOther == IntPtr.Zero)
+                                firstOther = h;
+
+                            string upper = title.ToUpperInvariant();
+                            if (upper.Contains("VIETTEL") || upper.Contains("HIS") || upper.Contains("NHẬN BỆNH PHẨM"))
+                                return h;
+                        }
+                    }
                 }
-                return true;
-            }, IntPtr.Zero);
-            return found;
+                h = GetWindow(h, GW_HWNDNEXT);
+            }
+
+            return firstOther;
         }
 
         private static void ClickAtPoint(Point pt)
@@ -657,18 +685,6 @@ namespace QLKhamsuckhoe
                 else if (savedCccdClickPoint.HasValue)
                 {
                     ClickAtPoint(savedCccdClickPoint.Value);
-                }
-                else
-                {
-                    for (int sec = 3; sec >= 1; sec--)
-                    {
-                        token.ThrowIfCancellationRequested();
-                        lblStatus.Text = string.Format("Chưa tự dò thấy ô CCCD, hãy click vào ô CCCD trên HIS ({0}s)...", sec);
-                        await Task.Delay(1000, token);
-                    }
-                    Point curPt;
-                    if (GetCursorPos(out curPt))
-                        savedCccdClickPoint = curPt;
                 }
 
                 for (int i = 0; i < targets.Count; i++)
