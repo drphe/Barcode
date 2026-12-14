@@ -95,6 +95,9 @@
     <Compile Include="FormThongKe.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="FormKhamLe.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="app.ico" />

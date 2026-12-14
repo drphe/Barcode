@@ -84,7 +84,12 @@ namespace QLKhamsuckhoe
             mFile.DropDownItems.Add(mExit);
 
             var mBarcode = new ToolStripMenuItem("BarCode");
-            mBarcode.Click += OpenBarcodePopup;
+            var mDoanKham = new ToolStripMenuItem("Đoàn khám");
+            mDoanKham.Click += OpenBarcodePopup;
+            var mKhamLe = new ToolStripMenuItem("Khám lẻ");
+            mKhamLe.Click += OpenKhamLePopup;
+            mBarcode.DropDownItems.Add(mDoanKham);
+            mBarcode.DropDownItems.Add(mKhamLe);
 
             var mMaDonVi = new ToolStripMenuItem("Mã đơn vị");
             mMaDonVi.Click += OpenMaDonViPopup;
@@ -953,6 +958,18 @@ namespace QLKhamsuckhoe
         {
             using (var dlg = new FormInBarcode(selectedPrinterName))
                 dlg.ShowDialog(this);
+        }
+
+        private void OpenKhamLePopup(object sender, EventArgs e)
+        {
+            string startId = (txtAutoStartId != null ? txtAutoStartId.Text.Trim() : "");
+            if (string.IsNullOrEmpty(startId)) startId = "100001";
+            using (var dlg = new FormKhamLe(startId, selectedPrinterName, () => LoadTable()))
+            {
+                dlg.ShowDialog(this);
+                if (txtAutoStartId != null && !string.IsNullOrWhiteSpace(dlg.CurrentStartId))
+                    txtAutoStartId.Text = dlg.CurrentStartId;
+            }
         }
 
         private void MPickPrinter_Click(object sender, EventArgs e)
