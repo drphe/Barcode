@@ -1,6 +1,6 @@
 [Setup]
 AppName=TubeCode
-AppVersion=2.0
+AppVersion=2.3.0.0
 DefaultDirName={autopf}\TubeCode
 DefaultGroupName=TubeCode
 OutputDir=..\dist

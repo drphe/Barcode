@@ -418,6 +418,33 @@ namespace QLKhamsuckhoe
                 return;
             }
 
+            // Copy Số CMND (cột 3) và Tuổi (cột 4) -> quy đổi Tuổi sang Năm sinh rồi quay lại cột Họ Tên
+            string cccdTuHis = "";
+            string tuoiTuHis = "";
+            try
+            {
+                try { Clipboard.Clear(); } catch { }
+                SendKeys.SendWait("{TAB}");
+                await Task.Delay(80, token);
+                SendKeys.SendWait("^c");
+                await Task.Delay(120, token);
+                try { cccdTuHis = Clipboard.GetText().Trim(); } catch { }
+
+                try { Clipboard.Clear(); } catch { }
+                SendKeys.SendWait("{TAB}");
+                await Task.Delay(80, token);
+                SendKeys.SendWait("^c");
+                await Task.Delay(120, token);
+                try { tuoiTuHis = Clipboard.GetText().Trim(); } catch { }
+
+                SendKeys.SendWait("+{TAB}");
+                await Task.Delay(60, token);
+                SendKeys.SendWait("+{TAB}");
+                await Task.Delay(80, token);
+            }
+            catch { }
+            string namSinhTuHis = ConvertAgeToBirthYear(tuoiTuHis);
+
             // Enter mở cửa sổ Khớp barcode -> điền barcode -> để yên cho người dùng bấm Enter kết thúc
             SendKeys.SendWait("{ENTER}^a");
             await Task.Delay(300, token);
@@ -449,7 +476,7 @@ namespace QLKhamsuckhoe
             await Task.Delay(120, token);
 
             string fullName = tenTuHis.Trim().ToUpper();
-            SaveAndShowPatient(barcodeId, fullName, "", "Nam", "", "", unitName, todayIso, "Mã KB: " + maKcb);
+            SaveAndShowPatient(barcodeId, fullName, namSinhTuHis, "Nam", cccdTuHis, "", unitName, todayIso, "Mã KB: " + maKcb);
             txtScanInput.Clear();
 
             lblStatus.ForeColor = Color.FromArgb(22, 163, 74);
@@ -624,6 +651,22 @@ namespace QLKhamsuckhoe
                 string nextCandidate = (curNum + 1).ToString().PadLeft(6, '0');
                 txtStartId.Text = DatabaseHelper.GetNextAvailableBarcodeOnDate(nextCandidate, todayIso);
             }
+        }
+
+        private static string ConvertAgeToBirthYear(string ageText)
+        {
+            if (string.IsNullOrWhiteSpace(ageText)) return "";
+            string low = ageText.Trim().ToLower();
+            if (low.Contains("tháng") || low.Contains("ngày") || low.Contains("tuần"))
+                return DateTime.Now.Year.ToString();
+            var m = Regex.Match(low, @"\d+");
+            if (m.Success)
+            {
+                int age;
+                if (int.TryParse(m.Value, out age) && age >= 0 && age <= 150)
+                    return (DateTime.Now.Year - age).ToString();
+            }
+            return "";
         }
 
         private async Task WaitForKhopDialogClosedAndRefocusAsync(CancellationToken token)

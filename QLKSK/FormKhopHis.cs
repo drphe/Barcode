@@ -137,6 +137,7 @@ namespace QLKhamsuckhoe
             this.MaximizeBox = false;
             this.MinimizeBox = false;
             this.TopMost = true;
+            this.ShowInTaskbar = true;
             this.BackColor = SystemColors.Control;
             this.Font = new Font("Times New Roman", 12f, FontStyle.Regular);
 

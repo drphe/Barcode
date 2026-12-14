@@ -84,6 +84,9 @@ namespace QLKhamsuckhoe
             mFile.DropDownItems.Add(mExit);
 
             var mBarcode = new ToolStripMenuItem("BarCode");
+            mBarcode.MouseEnter += (s, e) => menu.Cursor = Cursors.Hand;
+            mBarcode.MouseLeave += (s, e) => menu.Cursor = Cursors.Default;
+            mBarcode.DropDown.Cursor = Cursors.Hand;
             var mDoanKham = new ToolStripMenuItem("Đoàn khám");
             mDoanKham.Click += OpenBarcodePopup;
             var mKhamLe = new ToolStripMenuItem("Khám lẻ");
@@ -964,11 +967,21 @@ namespace QLKhamsuckhoe
         {
             string startId = (txtAutoStartId != null ? txtAutoStartId.Text.Trim() : "");
             if (string.IsNullOrEmpty(startId)) startId = "100001";
-            using (var dlg = new FormKhamLe(startId, selectedPrinterName, () => LoadTable()))
+            FormWindowState prevState = this.WindowState;
+            try
             {
-                dlg.ShowDialog(this);
-                if (txtAutoStartId != null && !string.IsNullOrWhiteSpace(dlg.CurrentStartId))
-                    txtAutoStartId.Text = dlg.CurrentStartId;
+                this.WindowState = FormWindowState.Minimized;
+                using (var dlg = new FormKhamLe(startId, selectedPrinterName, () => LoadTable()))
+                {
+                    dlg.ShowDialog();
+                    if (txtAutoStartId != null && !string.IsNullOrWhiteSpace(dlg.CurrentStartId))
+                        txtAutoStartId.Text = dlg.CurrentStartId;
+                }
+            }
+            finally
+            {
+                this.WindowState = (prevState == FormWindowState.Minimized) ? FormWindowState.Normal : prevState;
+                this.Activate();
             }
         }
 
