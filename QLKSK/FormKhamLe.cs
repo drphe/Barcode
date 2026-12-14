@@ -67,6 +67,14 @@ namespace QLKhamsuckhoe
 
         [DllImport("user32.dll")]
         private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+
+        [DllImport("kernel32.dll")]
+        private static extern uint GetCurrentThreadId();
 
         private const int SW_RESTORE = 9;
         private const int SW_SHOW = 5;
@@ -616,6 +624,59 @@ namespace QLKhamsuckhoe
                 string nextCandidate = (curNum + 1).ToString().PadLeft(6, '0');
                 txtStartId.Text = DatabaseHelper.GetNextAvailableBarcodeOnDate(nextCandidate, todayIso);
             }
+        }
+
+        private async Task WaitForKhopDialogClosedAndRefocusAsync(CancellationToken token)
+        {
+            for (int i = 0; i < 1000; i++)
+            {
+                token.ThrowIfCancellationRequested();
+                if (!isListening || this.IsDisposed) return;
+
+                if (FindWindow(null, "Khớp barcode") == IntPtr.Zero)
+                {
+                    await Task.Delay(120, token);
+                    if (!isListening || this.IsDisposed) return;
+                    RefocusScanInput();
+                    lblStatus.ForeColor = Color.FromArgb(22, 163, 74);
+                    lblStatus.Text = rbMaKhamBenh.Checked
+                        ? "Sẵn sàng: Quét Mã khám bệnh tiếp theo."
+                        : "Sẵn sàng: Quét CCCD tiếp theo.";
+                    return;
+                }
+                await Task.Delay(120, token);
+            }
+        }
+
+        private void RefocusScanInput()
+        {
+            if (this.IsDisposed || txtScanInput == null) return;
+            try
+            {
+                IntPtr fg = GetForegroundWindow();
+                uint fgThread = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out _) : 0;
+                uint curThread = GetCurrentThreadId();
+                bool attached = false;
+                if (fgThread != 0 && fgThread != curThread)
+                    attached = AttachThreadInput(curThread, fgThread, true);
+
+                try
+                {
+                    if (IsIconic(this.Handle))
+                        ShowWindow(this.Handle, SW_RESTORE);
+                    SetForegroundWindow(this.Handle);
+                    this.Activate();
+                }
+                finally
+                {
+                    if (attached)
+                        AttachThreadInput(curThread, fgThread, false);
+                }
+            }
+            catch { }
+
+            txtScanInput.Focus();
+            txtScanInput.SelectAll();
         }
 
         private IntPtr FindHisWindow()
