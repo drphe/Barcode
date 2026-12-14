@@ -97,7 +97,7 @@ namespace QLKhamsuckhoe
             var mThongKe = new ToolStripMenuItem("Thống kê");
             mThongKe.Click += OpenThongKePopup;
 
-            var mAbout = new ToolStripMenuItem("Về");
+            var mAbout = new ToolStripMenuItem("Giới thiệu");
             mAbout.Click += OpenAboutPopup;
 
             menu.Items.Add(mFile);

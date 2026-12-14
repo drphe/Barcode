@@ -279,6 +279,15 @@ namespace QLKhamsuckhoe
                     txtStartId.SelectAll();
                     return;
                 }
+                string todayIso = DateTime.Now.ToString("yyyy-MM-dd");
+                if (DatabaseHelper.ExistsBarcodeOnDate(sid, todayIso))
+                {
+                    string nextFree = DatabaseHelper.GetNextAvailableBarcodeOnDate(sid, todayIso);
+                    MessageBox.Show(this,
+                        string.Format("Mã barcode '{0}' đã tồn tại trong ngày hôm nay!\nHệ thống tự động tăng sang mã hợp lệ tiếp theo: {1}", sid, nextFree),
+                        "Trùng barcode", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    txtStartId.Text = nextFree;
+                }
                 isListening = true;
                 txtStartId.ReadOnly = true;
                 btnStartStop.Text = "Dừng";
@@ -436,7 +445,8 @@ namespace QLKhamsuckhoe
             txtScanInput.Clear();
 
             lblStatus.ForeColor = Color.FromArgb(22, 163, 74);
-            lblStatus.Text = string.Format("Đã nhập {0} ({1}) vào HIS! Bấm Enter trên HIS để kết thúc.", barcodeId, fullName);
+            lblStatus.Text = string.Format("Đã nhập {0} ({1}) vào HIS! Bấm Enter trên HIS để xác nhận...", barcodeId, fullName);
+            await WaitForKhopDialogClosedAndRefocusAsync(token);
         }
 
         private async Task ProcessScanCccd(string raw, string startId, CancellationToken token)
@@ -563,7 +573,8 @@ namespace QLKhamsuckhoe
             SaveAndShowPatient(barcodeId, finalName, dobFmt, gender, cccd, address, unitName, todayIso, "");
 
             lblStatus.ForeColor = Color.FromArgb(22, 163, 74);
-            lblStatus.Text = string.Format("Đã khớp {0} ({1})! Bấm Enter trên HIS để kết thúc.", barcodeId, finalName);
+            lblStatus.Text = string.Format("Đã khớp {0} ({1})! Bấm Enter trên HIS để xác nhận...", barcodeId, finalName);
+            await WaitForKhopDialogClosedAndRefocusAsync(token);
         }
 
         private void SaveAndShowPatient(string barcodeId, string fullName, string dobFmt, string gender, string cccd, string address, string unitName, string todayIso, string note)
