@@ -18,7 +18,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using Microsoft.Office.Interop.Excel;
+using Excel = Microsoft.Office.Interop.Excel;
 using MySql.Data.MySqlClient;
 using NPOI.SS.UserModel;
 using NPOI.XSSF.UserModel;
@@ -1094,6 +1094,7 @@ public class KSKTS : Form
 		this.Icon = QLKhamsuckhoe.UIHelper.AppIcon;
 		this.Text = "QLab Pro v" + Application.ProductVersion + " - Khoa Xét nghiệm - Giải phẫu bệnh lý - Viện Y học Hải quân";
 		TryLoadInitialMySqlData();
+		UpdateGeminiButtonPermission();
 		Loadmay();
 		txttendaydu.Visible = false;
 		txtuser.Visible = false;
@@ -1702,17 +1703,18 @@ public class KSKTS : Form
 				dataTable.Rows.Add(dataRow2);
 			}
 		}
-		inkq inkq2 = new inkq();
-		((ReportDocument)inkq2).SetDataSource(dataTable);
-		((ReportDocument)inkq2).SetParameterValue("pHoTen", (object)rPatient["hoten"].ToString());
-		((ReportDocument)inkq2).SetParameterValue("pID", (object)rPatient["STT"].ToString());
-		((ReportDocument)inkq2).SetParameterValue("pTuoi", (object)rPatient["namsinh"].ToString());
-		((ReportDocument)inkq2).SetParameterValue("pGioiTinh", (object)rPatient["gioitinh"].ToString());
-		((ReportDocument)inkq2).SetParameterValue("pChanDoan", (object)rPatient["Chandoan"].ToString());
-		((ReportDocument)inkq2).SetParameterValue("pBacsi", (object)rPatient["Bacsi"].ToString());
-		((ReportDocument)inkq2).PrintToPrinter(1, false, 0, 0);
-		((ReportDocument)inkq2).Close();
-		((Component)(object)inkq2).Dispose();
+		using (var f = new Forminkq())
+		{
+			f.hoten = rPatient["hoten"].ToString();
+			f.id = rPatient["STT"].ToString();
+			f.ns = rPatient["namsinh"].ToString();
+			f.gioi = rPatient["gioitinh"].ToString();
+			f.chandoan = rPatient["Chandoan"].ToString();
+			f.bacsi = rPatient["Bacsi"].ToString();
+			f.duyet = cbduyet.Text;
+			f.dtinkq = dataTable;
+			f.InNhanh();
+		}
 	}
 
 	private void btnin_Click(object sender, EventArgs e)
@@ -1993,10 +1995,10 @@ public class KSKTS : Form
 		}
 		Microsoft.Office.Interop.Excel.Application application = (Microsoft.Office.Interop.Excel.Application)Activator.CreateInstance(Marshal.GetTypeFromCLSID(new Guid("00024500-0000-0000-C000-000000000046")));
 		application.Workbooks.Add(Type.Missing);
-		_Worksheet worksheet = (_Worksheet)(dynamic)application.ActiveSheet;
+		Excel._Worksheet worksheet = (Excel._Worksheet)(dynamic)application.ActiveSheet;
 		for (int i = 0; i < dt.Columns.Count; i++)
 		{
-			Range range = (Range)(dynamic)worksheet.Cells[1, i + 1];
+			Excel.Range range = (Excel.Range)(dynamic)worksheet.Cells[1, i + 1];
 			range.set_Value(Type.Missing, (object)dt.Columns[i].ColumnName);
 			range.Font.Bold = true;
 			range.Interior.Color = ColorTranslator.ToOle(Color.LightGray);
@@ -2013,14 +2015,14 @@ public class KSKTS : Form
 		}
 		if (count > 0)
 		{
-			Range cell = (Range)(dynamic)worksheet.Cells[2, 1];
-			Range cell2 = (Range)(dynamic)worksheet.Cells[count + 1, count2];
-			Range range2 = worksheet.get_Range((object)cell, (object)cell2);
+			Excel.Range cell = (Excel.Range)(dynamic)worksheet.Cells[2, 1];
+			Excel.Range cell2 = (Excel.Range)(dynamic)worksheet.Cells[count + 1, count2];
+			Excel.Range range2 = worksheet.get_Range((object)cell, (object)cell2);
 			range2.set_Value(Type.Missing, (object)array);
-			range2.Borders.Weight = XlBorderWeight.xlThin;
+			range2.Borders.Weight = Excel.XlBorderWeight.xlThin;
 		}
 		worksheet.Columns.AutoFit();
-		application.ActiveWorkbook.SaveAs(saveFileDialog1.FileName, Type.Missing, Type.Missing, Type.Missing, Type.Missing, Type.Missing, XlSaveAsAccessMode.xlNoChange, Type.Missing, Type.Missing, Type.Missing, Type.Missing, Type.Missing);
+		application.ActiveWorkbook.SaveAs(saveFileDialog1.FileName, Type.Missing, Type.Missing, Type.Missing, Type.Missing, Type.Missing, Excel.XlSaveAsAccessMode.xlNoChange, Type.Missing, Type.Missing, Type.Missing, Type.Missing, Type.Missing);
 		application.Quit();
 		Marshal.ReleaseComObject(worksheet);
 		Marshal.ReleaseComObject(application);
@@ -2038,19 +2040,14 @@ public class KSKTS : Form
 
 	private bool ThucThiInTrucTiep(DataRow rPatient, DataTable dtKQ_BenhNhan, DataTable dtDM, byte[] chuKy)
 	{
-		inkq inkq2 = new inkq();
 		try
 		{
-			DataTable dataTable = new DataTable();
+			System.Data.DataTable dataTable = new System.Data.DataTable();
 			dataTable.Columns.Add("STT", typeof(string));
-			dataTable.Columns.Add("maxn", typeof(string));
-			dataTable.Columns.Add("kq", typeof(string));
-			dataTable.Columns.Add("gtbt", typeof(string));
-			dataTable.Columns.Add("dvt", typeof(string));
-			dataTable.Columns.Add("nhom", typeof(string));
-			dataTable.Columns.Add("btmin", typeof(double));
-			dataTable.Columns.Add("btmax", typeof(double));
-			dataTable.Columns.Add("AnhChuKy", typeof(byte[]));
+			dataTable.Columns.Add("Tên XN", typeof(string));
+			dataTable.Columns.Add("Kết quả", typeof(string));
+			dataTable.Columns.Add("Đơn vị", typeof(string));
+			dataTable.Columns.Add("CSBT", typeof(string));
 			int num = 1;
 			foreach (DataRow row in dtDM.Rows)
 			{
@@ -2064,63 +2061,39 @@ public class KSKTS : Form
 					if (!string.IsNullOrEmpty(text2) && text != text2)
 					{
 						dataRow2["STT"] = "";
-						dataRow2["maxn"] = "    -" + row["TenHienThi"].ToString();
+						dataRow2["Tên XN"] = "  - " + row["TenHienThi"].ToString();
 					}
 					else
 					{
 						dataRow2["STT"] = num++.ToString();
-						dataRow2["maxn"] = row["TenHienThi"].ToString();
+						dataRow2["Tên XN"] = row["TenHienThi"].ToString();
 					}
-					dataRow2["kq"] = value;
-					dataRow2["gtbt"] = row["GTBT"].ToString();
-					dataRow2["dvt"] = row["DonVi"].ToString();
-					dataRow2["nhom"] = row["Nhom"].ToString();
-					dataRow2["btmin"] = ((row["MIN"] != DBNull.Value && row["MIN"].ToString() != "") ? Convert.ToDouble(row["MIN"]) : (-9999.0));
-					dataRow2["btmax"] = ((row["MAX"] != DBNull.Value && row["MAX"].ToString() != "") ? Convert.ToDouble(row["MAX"]) : 9999.0);
-					dataRow2["AnhChuKy"] = chuKy;
+					dataRow2["Kết quả"] = value;
+					dataRow2["Đơn vị"] = row["DonVi"].ToString();
+					dataRow2["CSBT"] = row["GTBT"].ToString();
 					dataTable.Rows.Add(dataRow2);
 				}
 			}
-			((ReportDocument)inkq2).SetDataSource(dataTable);
-			SetTextReport(inkq2, "hoten", rPatient["Hoten"].ToString());
-			SetTextReport(inkq2, "id", rPatient["STT"].ToString());
-			SetTextReport(inkq2, "diachi", rPatient["Diachi"].ToString());
-			SetTextReport(inkq2, "gioitinh", rPatient["Gioitinh"].ToString());
-			SetTextReport(inkq2, "chandoan", rPatient["Chandoan"].ToString());
-			SetTextReport(inkq2, "cccd", rPatient["CCCD"].ToString());
-			SetTextReport(inkq2, "dv", rPatient["Donvi"].ToString());
-			SetTextReport(inkq2, "bacsi", rPatient["Bacsi"].ToString());
-			SetTextReport(inkq2, "namsinh", rPatient["Namsinh"].ToString());
-			SetTextReport(inkq2, "duyet", cbduyet.Text);
-			try
+			using (var f = new Forminkq())
 			{
-				((ReportDocument)inkq2).PrintOptions.CustomPaperSource = null;
-				((ReportDocument)inkq2).PrintOptions.PaperSource = (PaperSource)7;
-				((ReportDocument)inkq2).PrintOptions.PrinterDuplex = (PrinterDuplex)2;
+				f.hoten = rPatient["Hoten"].ToString();
+				f.id = rPatient["STT"].ToString();
+				f.dc = rPatient["Diachi"].ToString();
+				f.gioi = rPatient["Gioitinh"].ToString();
+				f.chandoan = rPatient["Chandoan"].ToString();
+				f.cccd = rPatient["CCCD"].ToString();
+				f.dv = rPatient["Donvi"].ToString();
+				f.bacsi = rPatient["Bacsi"].ToString();
+				f.ns = rPatient["Namsinh"].ToString();
+				f.duyet = cbduyet.Text;
+				f.dtinkq = dataTable;
+				f.InNhanh();
 			}
-			catch
-			{
-			}
-			((ReportDocument)inkq2).PrintToPrinter(1, false, 0, 0);
 			return true;
 		}
 		catch
 		{
 			return false;
-		}
-		finally
-		{
-			((ReportDocument)inkq2).Close();
-			((Component)(object)inkq2).Dispose();
-		}
-	}
-
-	private void SetTextReport(inkq rpt, string objectName, string value)
-	{
-		//IL_002b: Unknown result type (might be due to invalid IL or missing references)
-		if (((ReportDocument)rpt).ReportDefinition.ReportObjects[objectName] != null)
-		{
-			((TextObject)((ReportDocument)rpt).ReportDefinition.ReportObjects[objectName]).Text = value;
 		}
 	}
 
@@ -6438,6 +6411,14 @@ public class KSKTS : Form
 		return null;
 	}
 
+
+	private void UpdateGeminiButtonPermission()
+	{
+		bool canUseAi = !string.IsNullOrWhiteSpace(QLKhamsuckhoe.AppConfig.GeminiApiKey) || QUYEN == "ADMIN";
+		if (btnDocKQ != null) btnDocKQ.Enabled = canUseAi;
+		if (txtTuVanKQ != null) txtTuVanKQ.ReadOnly = !canUseAi;
+	}
+
 	private void TryLoadInitialMySqlData()
 	{
 		if (!QLKhamsuckhoe.AppConfig.CanReachMySqlQuick(700)) return;
@@ -6633,6 +6614,7 @@ public class KSKTS : Form
 			applyDbInputs();
 			QLKhamsuckhoe.AppConfig.Save();
 			TryLoadInitialMySqlData();
+		UpdateGeminiButtonPermission();
 			MessageBox.Show(this, "Đã lưu cấu hình kết nối MySQL!", "Đã lưu", MessageBoxButtons.OK, MessageBoxIcon.Information);
 		};
 
@@ -6740,6 +6722,7 @@ public class KSKTS : Form
 		{
 			QLKhamsuckhoe.AppConfig.GeminiApiKey = txtGeminiKey.Text.Trim();
 			QLKhamsuckhoe.AppConfig.Save();
+			UpdateGeminiButtonPermission();
 			MessageBox.Show(this, "Đã lưu Gemini API Key!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
 		};
 		grpAcc.Controls.Add(btnSaveKey);
