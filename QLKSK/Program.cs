@@ -4,29 +4,27 @@ using System.Windows.Forms;
 
 namespace QLKhamsuckhoe
 {
-    internal static class Program
+    static class Program
     {
-        private static Mutex mutex = new Mutex(true, "QLabPro-SingleInstance-Mutex-089D4EDC");
-
         [STAThread]
-        private static void Main()
+        static void Main()
         {
-            if (!mutex.WaitOne(TimeSpan.Zero, true))
+            bool createdNew;
+            using (var mutex = new Mutex(true, "TubeCode_SingleInstance_Mutex_V2", out createdNew))
             {
-                MessageBox.Show("Phần mềm QLab Pro đang chạy trên hệ thống!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-            try
-            {
+                if (!createdNew)
+                {
+                    MessageBox.Show(
+                        "Phần mềm TubeCode đang được mở! Vui lòng kiểm tra cửa sổ đang chạy.",
+                        "Cảnh báo mở trùng",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    return;
+                }
+
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                AppConfig.Load();
-                Application.Run(new SERIALPORT.KSKTS(AppConfig.CurrentFullName, AppConfig.CurrentUser, AppConfig.CurrentRole));
-            }
-            finally
-            {
-                try { mutex.ReleaseMutex(); } catch { }
-                mutex.Dispose();
+                Application.Run(new Form1());
             }
         }
     }

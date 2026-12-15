@@ -1,4 +1,4 @@
-name: Build QLab Pro Windows Installer
+name: Build TubeCode Windows Installer
 
 on:
   push:
@@ -38,10 +38,10 @@ jobs:
           if (Test-Path $iscc) {
             & $iscc QLKSK\installer.iss
           }
-          Compress-Archive -Path QLKSK\bin\Release\* -DestinationPath dist\QLabPro-Portable.zip -Force
+          Compress-Archive -Path QLKSK\bin\Release\* -DestinationPath dist\TubeCode-Portable.zip -Force
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: QLabPro-Windows
+          name: TubeCode-Windows
           path: dist/*
