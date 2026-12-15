@@ -66,6 +66,11 @@ namespace QLKhamsuckhoe
             }
         }
 
+        public static void ApplyControlStyle(Control root)
+        {
+            if (root != null) ApplyControlsRecursive(root);
+        }
+
         public static void ApplyFormStyle(Form form)
         {
             if (form == null) return;

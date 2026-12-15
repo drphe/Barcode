@@ -3512,11 +3512,11 @@ public class KSKTS : Form
 			}
 			ISheet sheet = val.GetSheetAt(0);
 			ICellStyle dataStyle = val.CreateCellStyle();
-			dataStyle.BorderBottom = (BorderStyle)1;
-			dataStyle.BorderLeft = (BorderStyle)1;
-			dataStyle.BorderRight = (BorderStyle)1;
-			dataStyle.BorderTop = (BorderStyle)1;
-			dataStyle.Alignment = (HorizontalAlignment)2;
+			dataStyle.BorderBottom = (NPOI.SS.UserModel.BorderStyle)1;
+			dataStyle.BorderLeft = (NPOI.SS.UserModel.BorderStyle)1;
+			dataStyle.BorderRight = (NPOI.SS.UserModel.BorderStyle)1;
+			dataStyle.BorderTop = (NPOI.SS.UserModel.BorderStyle)1;
+			dataStyle.Alignment = (NPOI.SS.UserModel.HorizontalAlignment)2;
 			dataStyle.VerticalAlignment = (VerticalAlignment)1;
 			dataStyle.WrapText = true;
 			ICellStyle dateStyle = val.CreateCellStyle();
@@ -6634,7 +6634,7 @@ public class KSKTS : Form
 
 		var lblAccStatus = new Label
 		{
-			Text = string.Format("Đang đăng nhập: {0} ({1}) - Quyền: {2}", this.TenNguoiDung, this.taikhoanluu, this.QUYEN),
+			Text = string.Format("Đang đăng nhập: {0} ({1}) - Quyền: {2}", this.hoTenNguoiDung, this.userNguoiDung, this.QUYEN),
 			Location = new Point(20, 36),
 			Size = new Size(480, 28),
 			Font = new Font("Times New Roman", 11.5f, FontStyle.Bold),
@@ -6679,8 +6679,8 @@ public class KSKTS : Form
 								string ht = rd["HoTen"].ToString();
 								string q = rd["QUYEN"].ToString();
 								string u = txtAccUser.Text.Trim();
-								this.TenNguoiDung = ht;
-								this.taikhoanluu = u;
+								this.hoTenNguoiDung = ht;
+								this.userNguoiDung = u;
 								this.QUYEN = q;
 								QLKhamsuckhoe.AppConfig.CurrentUser = u;
 								QLKhamsuckhoe.AppConfig.CurrentFullName = ht;

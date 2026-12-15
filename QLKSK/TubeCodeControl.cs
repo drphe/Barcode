@@ -53,7 +53,7 @@ namespace QLKhamsuckhoe
             DatabaseHelper.InitDatabase();
             selectedPrinterName = BarcodeHelper.LoadSavedPrinterName();
             BuildUI();
-            this.Shown += (s, e) => FitBannerFont();
+            this.Load += (s, e) => FitBannerFont();
             LoadTable();
         }
 
@@ -207,7 +207,7 @@ namespace QLKhamsuckhoe
 
             this.Controls.Add(grpList);
             grpList.BringToFront();
-            UIHelper.ApplyFormStyle(this);
+            UIHelper.ApplyControlStyle(this);
         }
 
         private TextBox MakeInput(int x, int y, int w)
@@ -1019,8 +1019,7 @@ namespace QLKhamsuckhoe
             }
             finally
             {
-                // FormWindowState.Normal;
-                this.Activate();
+                this.FindForm()?.Activate();
             }
         }
 
