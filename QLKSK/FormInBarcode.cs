@@ -45,7 +45,7 @@ namespace QLKhamsuckhoe
         private void BuildUI()
         {
             this.Text = "IN BARCODE";
-            this.Size = new Size(920, 460);
+            this.Size = new Size(920, 478);
             this.StartPosition = FormStartPosition.CenterParent;
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
@@ -57,14 +57,23 @@ namespace QLKhamsuckhoe
             {
                 Text = "Thông tin in barcode",
                 Location = new Point(12, 12),
-                Size = new Size(410, 396),
+                Size = new Size(410, 414),
                 Font = new Font("Times New Roman", 12f, FontStyle.Bold)
             };
 
-            int y = 34;
+            int y = 30;
             AddField(pnlLeft, "Mã đơn vị (3 số):", ref txtUnitCode, y, "100");
             txtUnitCode.TextChanged += (s, e) => OnUnitCodeChanged();
-            y += 42;
+            lblNextIdInfo = new Label
+            {
+                Text = "",
+                Location = new Point(176, y + 30),
+                Size = new Size(224, 18),
+                Font = new Font("Times New Roman", 9.5f, FontStyle.Italic | FontStyle.Bold),
+                ForeColor = Color.FromArgb(30, 64, 175)
+            };
+            pnlLeft.Controls.Add(lblNextIdInfo);
+            y += 54;
             AddField(pnlLeft, "Tên đơn vị:", ref txtUnitName, y, "");
             y += 42;
             AddField(pnlLeft, "Số lượng:", ref txtQuantity, y, "10");
@@ -113,7 +122,7 @@ namespace QLKhamsuckhoe
             {
                 Text = "Đã in gần đây",
                 Location = new Point(434, 12),
-                Size = new Size(458, 396),
+                Size = new Size(458, 414),
                 Font = new Font("Times New Roman", 12f, FontStyle.Bold)
             };
 
@@ -160,7 +169,7 @@ namespace QLKhamsuckhoe
             dgvRecent = new DataGridView
             {
                 Location = new Point(12, 68),
-                Size = new Size(432, 314),
+                Size = new Size(432, 332),
                 ReadOnly = true,
                 AllowUserToAddRows = false,
                 AllowUserToDeleteRows = false,
@@ -224,18 +233,24 @@ namespace QLKhamsuckhoe
         private void OnUnitCodeChanged()
         {
             string code = txtUnitCode.Text.Trim();
-            var match = allUnits.FirstOrDefault(u => u.Code == code);
-            if (match != null)
+            if (code.Length == 3 && code.All(char.IsDigit))
             {
-                txtUnitName.Text = match.Name;
-                txtStartNo.Text = (match.LastSerial + 1).ToString().PadLeft(6, '0');
-            }
-            else if (code.Length == 3 && code.All(char.IsDigit))
-            {
+                var match = allUnits.FirstOrDefault(u => u.Code == code);
                 string dbName = DatabaseHelper.GetUnitNameByCode(code);
                 if (!string.IsNullOrEmpty(dbName))
                     txtUnitName.Text = dbName;
-                txtStartNo.Text = code + "001";
+                else if (match != null && !string.IsNullOrEmpty(match.Name))
+                    txtUnitName.Text = match.Name;
+
+                int yr = DateTime.Now.Year;
+                string nextInYear = DatabaseHelper.GetNextAvailableBarcodeInYear(code, yr);
+                if (lblNextIdInfo != null)
+                    lblNextIdInfo.Text = string.Format("Số tiếp theo (từ 01/01/{0}): {1}", yr, nextInYear);
+                txtStartNo.Text = nextInYear;
+            }
+            else
+            {
+                if (lblNextIdInfo != null) lblNextIdInfo.Text = "";
             }
         }
 

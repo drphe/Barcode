@@ -616,6 +616,27 @@ namespace QLKhamsuckhoe
             }
 
             string todayIso = dtNgayLam.Value.ToString("yyyy-MM-dd");
+            string dobInput = txtNamSinh.Text.Trim();
+            if (!string.IsNullOrEmpty(ten) && !string.IsNullOrEmpty(dobInput))
+            {
+                string dupStt = FindDuplicateNameAndDobInDisplayed(ten, dobInput, editingId);
+                if (string.IsNullOrEmpty(dupStt))
+                {
+                    string dbDupStt;
+                    if (DatabaseHelper.ExistsPatientNameAndDob(ten, dobInput, todayIso, editingId, out dbDupStt))
+                        dupStt = dbDupStt;
+                }
+                if (!string.IsNullOrEmpty(dupStt))
+                {
+                    MessageBox.Show(
+                        string.Format("Bệnh nhân '{0}' (Ngày/Năm sinh: {1}) đã tồn tại trong danh sách (Mã ID: {2})!\nKhông lưu ca này và không cấp ID.", ten, dobInput, dupStt),
+                        "Trùng họ tên và ngày sinh", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    txtTen.SelectAll();
+                    txtTen.Focus();
+                    return;
+                }
+            }
+
             if (editingId == null && ExistsBarcodeInDisplayedList(stt))
             {
                 if (chkAutoId.Checked)
@@ -697,6 +718,31 @@ namespace QLKhamsuckhoe
             {
                 ClearForm();
             }
+        }
+
+        private string FindDuplicateNameAndDobInDisplayed(string fullName, string dob, long? excludeId)
+        {
+            if (dgvDanhSach == null) return "";
+            string n = (fullName ?? "").Trim();
+            string d = (dob ?? "").Trim();
+            if (string.IsNullOrEmpty(n) || string.IsNullOrEmpty(d)) return "";
+
+            foreach (DataGridViewRow r in dgvDanhSach.Rows)
+            {
+                if (r.IsNewRow) continue;
+                long rowId = 0;
+                if (r.Cells["id"]?.Value != null) long.TryParse(r.Cells["id"].Value.ToString(), out rowId);
+                if (excludeId.HasValue && rowId == excludeId.Value) continue;
+
+                string rName = (r.Cells["full_name"]?.Value?.ToString() ?? "").Trim();
+                string rDob = (r.Cells["dob"]?.Value?.ToString() ?? "").Trim();
+                if (string.Equals(rName, n, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(rDob, d, StringComparison.OrdinalIgnoreCase))
+                {
+                    return r.Cells["stt"]?.Value?.ToString() ?? "";
+                }
+            }
+            return "";
         }
 
         private HashSet<string> GetDisplayedBarcodes()

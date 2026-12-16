@@ -250,15 +250,166 @@ namespace QLKhamsuckhoe
                         }
                     }
 
-                    DatabaseHelper.UpsertUnitsBatch(items);
-                    LoadUnits();
-                    MessageBox.Show(string.Format("Đã nhập {0} mã đơn vị vào cơ sở dữ liệu.", items.Count),
-                        "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    if (items.Count == 0)
+                    {
+                        MessageBox.Show("Không tìm thấy mã đơn vị hợp lệ (3 chữ số) trong file Excel.",
+                            "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        return;
+                    }
+
+                    var uniqueMap = new Dictionary<string, string>();
+                    foreach (var kv in items)
+                        uniqueMap[kv.Key] = kv.Value;
+
+                    var existingMap = DatabaseHelper.GetUnitNameMap();
+                    var selectedItems = ShowImportUnitsSelectionPopup(uniqueMap, existingMap);
+                    if (selectedItems != null && selectedItems.Count > 0)
+                    {
+                        DatabaseHelper.UpsertUnitsBatch(selectedItems);
+                        LoadUnits();
+                        MessageBox.Show(string.Format("Đã lưu {0} mã đơn vị vào cơ sở dữ liệu.", selectedItems.Count),
+                            "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
                 }
                 catch (Exception ex)
                 {
                     MessageBox.Show("Lỗi nhập Excel mã đơn vị: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
+            }
+        }
+
+
+        private List<KeyValuePair<string, string>> ShowImportUnitsSelectionPopup(
+            Dictionary<string, string> excelItems,
+            Dictionary<string, string> existingMap)
+        {
+            using (var dlg = new Form
+            {
+                Text = "Chọn mã đơn vị nhập từ Excel",
+                Size = new Size(760, 520),
+                StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MaximizeBox = false,
+                MinimizeBox = false,
+                Font = new Font("Times New Roman", 11.5f)
+            })
+            {
+                int newCount = 0, dupCount = 0;
+                foreach (var kv in excelItems)
+                {
+                    if (existingMap.ContainsKey(kv.Key)) dupCount++;
+                    else newCount++;
+                }
+
+                var btnAll = new Button { Text = "Chọn tất cả", Location = new Point(14, 12), Size = new Size(110, 32), UseVisualStyleBackColor = true, Cursor = Cursors.Hand };
+                var btnNone = new Button { Text = "Bỏ chọn", Location = new Point(132, 12), Size = new Size(96, 32), UseVisualStyleBackColor = true, Cursor = Cursors.Hand };
+                var lblInfo = new Label
+                {
+                    Text = string.Format("Tổng: {0}  |  Mã mới (tích sẵn): {1}  |  Mã trùng (bỏ tích): {2}", excelItems.Count, newCount, dupCount),
+                    Location = new Point(240, 18),
+                    AutoSize = true,
+                    Font = new Font("Times New Roman", 11f, FontStyle.Bold),
+                    ForeColor = Color.FromArgb(30, 64, 175)
+                };
+                dlg.Controls.Add(btnAll);
+                dlg.Controls.Add(btnNone);
+                dlg.Controls.Add(lblInfo);
+
+                var grid = new DataGridView
+                {
+                    Location = new Point(14, 52),
+                    Size = new Size(716, 368),
+                    AllowUserToAddRows = false,
+                    AllowUserToDeleteRows = false,
+                    RowHeadersVisible = false,
+                    AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                    BackgroundColor = SystemColors.Window,
+                    Font = new Font("Times New Roman", 11.5f),
+                    ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.EnableResizing,
+                    ColumnHeadersHeight = 34
+                };
+                grid.RowTemplate.Height = 28;
+                grid.ColumnHeadersDefaultCellStyle.Font = new Font("Times New Roman", 11.5f, FontStyle.Bold);
+
+                var colChk = new DataGridViewCheckBoxColumn { Name = "Chon", HeaderText = "Chọn", FillWeight = 10 };
+                var colCode = new DataGridViewTextBoxColumn { Name = "Code", HeaderText = "Mã đơn vị", FillWeight = 16, ReadOnly = true };
+                var colName = new DataGridViewTextBoxColumn { Name = "Name", HeaderText = "Tên đơn vị (Excel)", FillWeight = 44, ReadOnly = true };
+                var colStatus = new DataGridViewTextBoxColumn { Name = "Status", HeaderText = "Trạng thái", FillWeight = 30, ReadOnly = true };
+                grid.Columns.AddRange(colChk, colCode, colName, colStatus);
+
+                foreach (var kv in excelItems)
+                {
+                    bool isDup = existingMap.ContainsKey(kv.Key);
+                    string status = isDup ? ("Trùng (đang có: " + existingMap[kv.Key] + ")") : "Mã mới";
+                    int idx = grid.Rows.Add(!isDup, kv.Key, kv.Value, status);
+                    if (isDup)
+                    {
+                        grid.Rows[idx].DefaultCellStyle.BackColor = Color.FromArgb(254, 249, 195);
+                        grid.Rows[idx].Cells["Status"].Style.ForeColor = Color.FromArgb(180, 83, 9);
+                    }
+                    else
+                    {
+                        grid.Rows[idx].Cells["Status"].Style.ForeColor = Color.FromArgb(22, 163, 74);
+                    }
+                }
+                dlg.Controls.Add(grid);
+
+                btnAll.Click += (s, e) =>
+                {
+                    foreach (DataGridViewRow r in grid.Rows) r.Cells["Chon"].Value = true;
+                };
+                btnNone.Click += (s, e) =>
+                {
+                    foreach (DataGridViewRow r in grid.Rows) r.Cells["Chon"].Value = false;
+                };
+
+                var btnSave = new Button
+                {
+                    Text = "Lưu các mã đã chọn",
+                    Location = new Point(458, 430),
+                    Size = new Size(170, 36),
+                    BackColor = Color.FromArgb(22, 163, 74),
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat,
+                    Font = new Font("Times New Roman", 11.5f, FontStyle.Bold),
+                    Cursor = Cursors.Hand
+                };
+                var btnCancel = new Button
+                {
+                    Text = "Hủy",
+                    Location = new Point(636, 430),
+                    Size = new Size(94, 36),
+                    UseVisualStyleBackColor = true,
+                    Cursor = Cursors.Hand
+                };
+                var result = new List<KeyValuePair<string, string>>();
+                btnSave.Click += (s, e) =>
+                {
+                    grid.EndEdit();
+                    foreach (DataGridViewRow r in grid.Rows)
+                    {
+                        bool ch = r.Cells["Chon"].Value != null && Convert.ToBoolean(r.Cells["Chon"].Value);
+                        if (ch)
+                        {
+                            result.Add(new KeyValuePair<string, string>(
+                                r.Cells["Code"].Value?.ToString() ?? "",
+                                r.Cells["Name"].Value?.ToString() ?? ""));
+                        }
+                    }
+                    dlg.DialogResult = DialogResult.OK;
+                    dlg.Close();
+                };
+                btnCancel.Click += (s, e) =>
+                {
+                    dlg.DialogResult = DialogResult.Cancel;
+                    dlg.Close();
+                };
+                dlg.Controls.Add(btnSave);
+                dlg.Controls.Add(btnCancel);
+
+                if (dlg.ShowDialog(this) == DialogResult.OK)
+                    return result;
+                return null;
             }
         }
 

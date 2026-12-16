@@ -359,6 +359,78 @@ namespace QLKhamsuckhoe
             return candidate;
         }
 
+
+        public static bool ExistsPatientNameAndDob(string fullName, string dob, string workDateIso, long? excludeId, out string existingStt)
+        {
+            existingStt = "";
+            string n = (fullName ?? "").Trim();
+            string d = (dob ?? "").Trim();
+            if (string.IsNullOrEmpty(n) || string.IsNullOrEmpty(d)) return false;
+
+            using (var conn = new SQLiteConnection(ConnStr))
+            {
+                conn.Open();
+                using (var cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = @"SELECT stt FROM patients
+                        WHERE LOWER(TRIM(full_name)) = LOWER(@n)
+                          AND LOWER(TRIM(dob)) = LOWER(@d)
+                          AND (@wd = '' OR work_date = @wd)
+                          AND (@exId = -1 OR id <> @exId)
+                        LIMIT 1";
+                    cmd.Parameters.AddWithValue("@n", n);
+                    cmd.Parameters.AddWithValue("@d", d);
+                    cmd.Parameters.AddWithValue("@wd", (workDateIso ?? "").Trim());
+                    cmd.Parameters.AddWithValue("@exId", excludeId ?? -1);
+                    object val = cmd.ExecuteScalar();
+                    if (val != null && val != DBNull.Value)
+                    {
+                        existingStt = val.ToString();
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        public static string GetNextAvailableBarcodeInYear(string unitCode3, int year)
+        {
+            string prefix = (unitCode3 ?? "").Trim();
+            if (prefix.Length != 3) return prefix + "001";
+
+            string startIso = string.Format("{0:0000}-01-01", year);
+            string endIso = string.Format("{0:0000}-12-31", year);
+            long maxNum = 0;
+            long baseMin = 0;
+            long.TryParse(prefix + "000", out baseMin);
+
+            using (var conn = new SQLiteConnection(ConnStr))
+            {
+                conn.Open();
+                using (var cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = @"SELECT stt FROM patients
+                        WHERE work_date >= @s AND work_date <= @e AND stt LIKE @p";
+                    cmd.Parameters.AddWithValue("@s", startIso);
+                    cmd.Parameters.AddWithValue("@e", endIso);
+                    cmd.Parameters.AddWithValue("@p", prefix + "%");
+                    using (var rd = cmd.ExecuteReader())
+                    {
+                        while (rd.Read())
+                        {
+                            string s = rd["stt"] == DBNull.Value ? "" : rd["stt"].ToString().Trim();
+                            long val;
+                            if (s.Length == 6 && long.TryParse(s, out val) && val > maxNum)
+                                maxNum = val;
+                        }
+                    }
+                }
+            }
+
+            long nextNum = (maxNum >= baseMin + 1) ? (maxNum + 1) : (baseMin + 1);
+            return nextNum.ToString().PadLeft(6, '0');
+        }
+
         public static bool ExistsSttOrCccd(string stt, string cccd)
         {
             using (var conn = OpenConn())

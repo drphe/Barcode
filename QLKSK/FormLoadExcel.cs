@@ -222,6 +222,8 @@ namespace QLKhamsuckhoe
             try
             {
                 var batch = new List<PatientModel>();
+                var seenNameDob = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var skippedDup = new List<string>();
                 foreach (DataRow r in active.Rows)
                 {
                     bool chosen = r["Chọn"] != DBNull.Value && Convert.ToBoolean(r["Chọn"]);
@@ -242,6 +244,19 @@ namespace QLKhamsuckhoe
                     string wdate = GetCell(r, "Ngày làm");
                     string note = GetCell(r, "Ghi chú", "Lấy mẫu");
 
+                    string wdateIso = DatabaseHelper.ToIsoDate(wdate);
+                    if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(dob))
+                    {
+                        string key = name.Trim() + "|" + dob.Trim() + "|" + wdateIso;
+                        string dbDupStt;
+                        if (seenNameDob.Contains(key) || DatabaseHelper.ExistsPatientNameAndDob(name, dob, wdateIso, null, out dbDupStt))
+                        {
+                            skippedDup.Add(string.Format("{0} ({1})", name.Trim(), dob.Trim()));
+                            continue;
+                        }
+                        seenNameDob.Add(key);
+                    }
+
                     batch.Add(new PatientModel
                     {
                         Stt = stt,
@@ -259,8 +274,15 @@ namespace QLKhamsuckhoe
                 int insertedCnt, updatedCnt;
                 DatabaseHelper.UpsertPatientsBatch(batch, out insertedCnt, out updatedCnt);
                 ImportedCount = insertedCnt + updatedCnt;
-                MessageBox.Show(string.Format("Đã thêm mới {0} bệnh nhân, ghi đè {1} bệnh nhân vào cơ sở dữ liệu.", insertedCnt, updatedCnt),
-                    "Hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                string msg = string.Format("Đã thêm mới {0} bệnh nhân, ghi đè {1} bệnh nhân vào cơ sở dữ liệu.", insertedCnt, updatedCnt);
+                if (skippedDup.Count > 0)
+                {
+                    msg += string.Format("\n\nĐã bỏ qua (không lưu, không cấp ID) {0} ca trùng Họ tên + Ngày sinh:\n- ", skippedDup.Count)
+                        + string.Join("\n- ", skippedDup.Take(10));
+                    if (skippedDup.Count > 10) msg += string.Format("\n... và {0} ca khác", skippedDup.Count - 10);
+                }
+                MessageBox.Show(msg, skippedDup.Count > 0 ? "Hoàn tất (có ca trùng)" : "Hoàn tất",
+                    MessageBoxButtons.OK, skippedDup.Count > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
                 this.DialogResult = DialogResult.OK;
                 this.Close();
             }
