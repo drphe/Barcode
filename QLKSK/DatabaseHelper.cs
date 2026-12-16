@@ -367,9 +367,8 @@ namespace QLKhamsuckhoe
             string d = (dob ?? "").Trim();
             if (string.IsNullOrEmpty(n) || string.IsNullOrEmpty(d)) return false;
 
-            using (var conn = new SQLiteConnection(ConnStr))
+            using (var conn = OpenConn())
             {
-                conn.Open();
                 using (var cmd = conn.CreateCommand())
                 {
                     cmd.CommandText = @"SELECT stt FROM patients
@@ -404,9 +403,8 @@ namespace QLKhamsuckhoe
             long baseMin = 0;
             long.TryParse(prefix + "000", out baseMin);
 
-            using (var conn = new SQLiteConnection(ConnStr))
+            using (var conn = OpenConn())
             {
-                conn.Open();
                 using (var cmd = conn.CreateCommand())
                 {
                     cmd.CommandText = @"SELECT stt FROM patients

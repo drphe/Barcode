@@ -29,6 +29,7 @@ namespace QLKhamsuckhoe
         private Button btnAddUnitToDb;
         private Button btnDeleteRecent;
         private DataGridView dgvRecent;
+        private Label lblNextIdInfo;
 
         private List<UnitRecord> allUnits = new List<UnitRecord>();
         private string selectedPrinter;
