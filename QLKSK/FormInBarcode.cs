@@ -19,6 +19,7 @@ namespace QLKhamsuckhoe
         }
 
         private TextBox txtUnitCode;
+        private Label lblNextIdInfo;
         private TextBox txtUnitName;
         private TextBox txtQuantity;
         private TextBox txtStartNo;
