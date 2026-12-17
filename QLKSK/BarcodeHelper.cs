@@ -253,9 +253,8 @@ namespace QLKhamsuckhoe
             float padY = 4.5f;
             var inner = new RectangleF(cell.X + padX, cell.Y + padY, cell.Width - padX * 2f, cell.Height - padY * 2f);
 
-            float leftW = inner.Width * 0.31f;
-            float rightX = inner.X + leftW + 2f;
-            float rightW = inner.Width - leftW - 2f;
+            float leftW = inner.Width * 0.14f;
+            float rightX = inner.X + leftW + 1f;
             bool hasUnit = !string.IsNullOrWhiteSpace(item.Title);
             bool hasPatient = !string.IsNullOrWhiteSpace(item.SubTitle);
             float headerBottomY = inner.Y;
@@ -307,26 +306,32 @@ namespace QLKhamsuckhoe
                 headerBottomY = inner.Y + topH;
             }
 
-            // Cột trái: in to đậm 3 số cuối ID, tự co cỡ chữ nếu cần để không bao giờ bị mất số
+            // Cột trái: xoay dọc -90° 3 số cuối ID để tiết kiệm chiều ngang, đẩy mã vạch vào đúng giữa tem
             bool hasTopHeader = hasPatient || hasUnit;
             float leftY = hasTopHeader ? (headerBottomY + 1f) : inner.Y;
             float leftH = hasTopHeader ? (inner.Bottom - leftY) : inner.Height;
-            var leftRect = new RectangleF(inner.X, leftY, leftW, leftH);
-            float bigSize = 24.0f;
+            float bigSize = 16.0f;
             using (var sfLeft = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
             {
                 while (bigSize > 9.0f)
                 {
                     using (var testFont = new Font("Times New Roman", bigSize, FontStyle.Bold))
                     {
-                        if (g.MeasureString(short3, testFont, 500, sfLeft).Width <= leftW - 1f)
+                        SizeF sz = g.MeasureString(short3, testFont, 500, sfLeft);
+                        if (sz.Width <= leftH - 4f && sz.Height <= leftW - 1f)
                             break;
                     }
                     bigSize -= 0.5f;
                 }
                 using (var bigFont = new Font("Times New Roman", bigSize, FontStyle.Bold))
                 {
-                    g.DrawString(short3, bigFont, Brushes.Black, leftRect, sfLeft);
+                    var state = g.Save();
+                    float cx = inner.X + leftW / 2f;
+                    float cy = leftY + leftH / 2f;
+                    g.TranslateTransform(cx, cy);
+                    g.RotateTransform(-90f);
+                    g.DrawString(short3, bigFont, Brushes.Black, new RectangleF(-leftH / 2f, -leftW / 2f, leftH, leftW), sfLeft);
+                    g.Restore(state);
                 }
             }
 
@@ -334,15 +339,25 @@ namespace QLKhamsuckhoe
             float barTop = hasTopHeader ? (headerBottomY + 2f) : (inner.Y + inner.Height * 0.08f);
             float barH = Math.Max(12f, inner.Height - (barTop - inner.Y) - botH - 2f);
 
+            // Căn cụm mã vạch vào đúng giữa tem, giới hạn trong vùng an toàn giữa ID dọc và lề phải
+            float rightReserve = inner.Width * 0.05f;
+            float availBarW = Math.Max(40f, inner.Right - rightX - rightReserve);
+            float codeTextX = rightX;
+            float codeTextW = availBarW;
+
             bool[] bars = EncodeCode128Auto(fullCode);
             if (bars.Length > 0)
             {
                 int quietModules = 10;
                 float totalModules = bars.Length + quietModules * 2;
-                float maxBarAreaW = rightW * 0.88f;
-                float modW = Math.Min(1.35f, maxBarAreaW / totalModules);
-                float totalDrawW = totalModules * modW;
-                float startX = rightX + (rightW - totalDrawW) / 2f + quietModules * modW;
+                float modW = Math.Min(1.25f, availBarW / totalModules);
+                float barsDrawW = bars.Length * modW;
+                float idealStartX = cell.X + (cell.Width - barsDrawW) / 2f;
+                float minStartX = rightX + quietModules * modW;
+                float maxStartX = inner.Right - rightReserve - quietModules * modW - barsDrawW;
+                float startX = idealStartX;
+                if (startX < minStartX) startX = minStartX;
+                if (startX > maxStartX) startX = Math.Max(minStartX, maxStartX);
 
                 int runStart = -1;
                 for (int i = 0; i <= bars.Length; i++)
@@ -360,13 +375,16 @@ namespace QLKhamsuckhoe
                         runStart = -1;
                     }
                 }
+
+                codeTextX = startX - 6f;
+                codeTextW = barsDrawW + 12f;
             }
 
             using (var codeFont = new Font("Times New Roman", 11.5f, FontStyle.Bold))
             using (var sfCode = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
             {
                 g.DrawString(fullCode, codeFont, Brushes.Black,
-                    new RectangleF(rightX, inner.Bottom - botH, rightW, botH), sfCode);
+                    new RectangleF(codeTextX, inner.Bottom - botH, codeTextW, botH), sfCode);
             }
         }
 
