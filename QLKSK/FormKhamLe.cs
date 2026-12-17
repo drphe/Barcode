@@ -237,7 +237,7 @@ namespace QLKhamsuckhoe
             dgvPatients.MouseDown += (s, e) =>
             {
                 var hit = dgvPatients.HitTest(e.X, e.Y);
-                if (hit.Type == DataGridViewHitTestType.None || hit.Type == DataGridViewHitTestType.Background)
+                if (hit.Type == DataGridViewHitTestType.None)
                 {
                     dgvPatients.ClearSelection();
                     UpdatePrintButtonState();
