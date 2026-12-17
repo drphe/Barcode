@@ -253,7 +253,7 @@ namespace QLKhamsuckhoe
             float padY = 4.5f;
             var inner = new RectangleF(cell.X + padX, cell.Y + padY, cell.Width - padX * 2f, cell.Height - padY * 2f);
 
-            float leftW = inner.Width * 0.14f;
+            float leftW = inner.Width * 0.155f;
             float rightX = inner.X + leftW + 1f;
             bool hasUnit = !string.IsNullOrWhiteSpace(item.Title);
             bool hasPatient = !string.IsNullOrWhiteSpace(item.SubTitle);
@@ -310,7 +310,7 @@ namespace QLKhamsuckhoe
             bool hasTopHeader = hasPatient || hasUnit;
             float leftY = hasTopHeader ? (headerBottomY + 1f) : inner.Y;
             float leftH = hasTopHeader ? (inner.Bottom - leftY) : inner.Height;
-            float bigSize = 16.0f;
+            float bigSize = 18.5f;
             using (var sfLeft = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap })
             {
                 while (bigSize > 9.0f)
@@ -318,7 +318,7 @@ namespace QLKhamsuckhoe
                     using (var testFont = new Font("Times New Roman", bigSize, FontStyle.Bold))
                     {
                         SizeF sz = g.MeasureString(short3, testFont, 500, sfLeft);
-                        if (sz.Width <= leftH - 4f && sz.Height <= leftW - 1f)
+                        if (sz.Width <= leftH - 2f && sz.Height <= leftW + 1f)
                             break;
                     }
                     bigSize -= 0.5f;

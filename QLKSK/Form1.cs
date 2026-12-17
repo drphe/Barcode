@@ -84,9 +84,6 @@ namespace QLKhamsuckhoe
             mFile.DropDownItems.Add(mExit);
 
             var mBarcode = new ToolStripMenuItem("BarCode");
-            mBarcode.MouseEnter += (s, e) => menu.Cursor = Cursors.Hand;
-            mBarcode.MouseLeave += (s, e) => menu.Cursor = Cursors.Default;
-            mBarcode.DropDown.Cursor = Cursors.Hand;
             var mDoanKham = new ToolStripMenuItem("Đoàn khám");
             mDoanKham.Click += OpenBarcodePopup;
             var mKhamLe = new ToolStripMenuItem("Khám lẻ");
@@ -108,6 +105,36 @@ namespace QLKhamsuckhoe
             menu.Items.Add(mMaDonVi);
             menu.Items.Add(mThongKe);
             menu.Items.Add(mAbout);
+
+            // Đồng bộ con trỏ chuột (mũi tên <-> bàn tay) cho toàn bộ các nút trên thanh menu
+            Action<Point> updateMenuCursor = pt =>
+            {
+                var hit = menu.GetItemAt(pt);
+                var want = (hit != null && hit.Enabled) ? Cursors.Hand : Cursors.Default;
+                if (menu.Cursor != want) menu.Cursor = want;
+            };
+            menu.MouseMove += (s, e) => updateMenuCursor(e.Location);
+            menu.MouseEnter += (s, e) => updateMenuCursor(menu.PointToClient(Cursor.Position));
+            menu.MouseLeave += (s, e) => menu.Cursor = Cursors.Default;
+            menu.MouseUp += (s, e) => updateMenuCursor(e.Location);
+            menu.MenuDeactivate += (s, e) => menu.Cursor = Cursors.Default;
+            foreach (ToolStripItem topItem in menu.Items)
+            {
+                topItem.MouseEnter += (s, e) => menu.Cursor = Cursors.Hand;
+                topItem.MouseLeave += (s, e) => updateMenuCursor(menu.PointToClient(Cursor.Position));
+                var ddItem = topItem as ToolStripDropDownItem;
+                if (ddItem != null)
+                {
+                    ddItem.DropDown.Cursor = Cursors.Hand;
+                    ddItem.DropDownClosed += (s, e) =>
+                    {
+                        var pt = menu.PointToClient(Cursor.Position);
+                        if (menu.ClientRectangle.Contains(pt)) updateMenuCursor(pt);
+                        else menu.Cursor = Cursors.Default;
+                    };
+                }
+            }
+
             this.MainMenuStrip = menu;
             this.Controls.Add(menu);
 
@@ -1094,7 +1121,7 @@ namespace QLKhamsuckhoe
             using (var dlg = new Form
             {
                 Text = "Về phần mềm TubeCode",
-                Size = new Size(440, 250),
+                Size = new Size(460, 365),
                 StartPosition = FormStartPosition.CenterParent,
                 FormBorderStyle = FormBorderStyle.FixedDialog,
                 MaximizeBox = false,
@@ -1104,7 +1131,7 @@ namespace QLKhamsuckhoe
             {
                 var pic = new PictureBox
                 {
-                    Location = new Point(18, 22),
+                    Location = new Point(18, 20),
                     Size = new Size(72, 72),
                     SizeMode = PictureBoxSizeMode.Zoom,
                     Image = UIHelper.AppLogo
@@ -1114,8 +1141,8 @@ namespace QLKhamsuckhoe
                 var lblTitle = new Label
                 {
                     Text = "TubeCode - Quản lý KSK & In Barcode",
-                    Location = new Point(104, 22),
-                    Size = new Size(310, 26),
+                    Location = new Point(104, 20),
+                    Size = new Size(330, 26),
                     Font = new Font("Times New Roman", 13f, FontStyle.Bold),
                     ForeColor = Color.FromArgb(30, 64, 175)
                 };
@@ -1126,17 +1153,41 @@ namespace QLKhamsuckhoe
                     Text = string.Format(
                         "Phiên bản: v{0}\nTác giả: Bs Phê\nSĐT liên hệ: 0582580999",
                         Application.ProductVersion),
-                    Location = new Point(104, 56),
-                    Size = new Size(310, 95),
+                    Location = new Point(104, 50),
+                    Size = new Size(330, 66),
                     Font = new Font("Times New Roman", 11.5f, FontStyle.Regular)
                 };
                 dlg.Controls.Add(lblInfo);
 
+                var grpFeatures = new GroupBox
+                {
+                    Text = "Tính năng chính",
+                    Location = new Point(18, 126),
+                    Size = new Size(410, 146),
+                    Font = new Font("Times New Roman", 11.5f, FontStyle.Bold),
+                    ForeColor = Color.FromArgb(30, 64, 175)
+                };
+                var lblFeatures = new Label
+                {
+                    Text =
+                        "• Tạo barcode hàng loạt\n" +
+                        "• Khớp và cấp barcode trực tiếp\n" +
+                        "• In danh sách kèm tùy chọn xét nghiệm\n" +
+                        "• Thống kê đoàn khám\n" +
+                        "• Danh sách mã đơn vị",
+                    Location = new Point(16, 26),
+                    Size = new Size(380, 110),
+                    Font = new Font("Times New Roman", 11.5f, FontStyle.Regular),
+                    ForeColor = Color.FromArgb(32, 33, 36)
+                };
+                grpFeatures.Controls.Add(lblFeatures);
+                dlg.Controls.Add(grpFeatures);
+
                 var btnOk = new Button
                 {
                     Text = "Đóng",
-                    Location = new Point(170, 165),
-                    Size = new Size(95, 32),
+                    Location = new Point(176, 286),
+                    Size = new Size(96, 32),
                     DialogResult = DialogResult.OK,
                     UseVisualStyleBackColor = true
                 };

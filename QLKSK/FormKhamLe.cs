@@ -14,8 +14,7 @@ namespace QLKhamsuckhoe
     public class FormKhamLe : Form
     {
         private TextBox txtStartId;
-        private Button btnStartStop;
-        private Button btnClear;
+        private Button btnPrintBarcode;
         private Button btnClose;
 
         private RadioButton rbMaKhamBenh;
@@ -103,7 +102,7 @@ namespace QLKhamsuckhoe
             var wa = Screen.PrimaryScreen.WorkingArea;
             this.Location = new Point(Math.Max(0, wa.Right - this.Width - 10), wa.Top + 10);
 
-            // Hàng 1: ID bắt đầu (6 số) + Bắt đầu/Dừng + Xóa + Đóng
+            // Hàng 1: ID bắt đầu (6 số) + In Barcode + Xóa + Đóng
             this.Controls.Add(new Label
             {
                 Text = "ID bắt đầu:",
@@ -122,40 +121,25 @@ namespace QLKhamsuckhoe
             };
             this.Controls.Add(txtStartId);
 
-            btnStartStop = new Button
+            btnPrintBarcode = new Button
             {
-                Text = "Bắt đầu",
-                Location = new Point(188, 10),
-                Size = new Size(88, 32),
+                Text = "In Barcode",
+                Location = new Point(196, 10),
+                Size = new Size(134, 32),
                 Font = new Font("Times New Roman", 11.5f, FontStyle.Bold),
-                BackColor = Color.FromArgb(22, 163, 74),
+                BackColor = Color.FromArgb(37, 99, 235),
                 ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat
+                FlatStyle = FlatStyle.Flat,
+                Enabled = false
             };
-            btnStartStop.Click += BtnStartStop_Click;
-            this.Controls.Add(btnStartStop);
-
-            btnClear = new Button
-            {
-                Text = "Xóa",
-                Location = new Point(282, 10),
-                Size = new Size(70, 32),
-                Font = new Font("Times New Roman", 11.5f, FontStyle.Bold),
-                UseVisualStyleBackColor = true
-            };
-            btnClear.Click += (s, e) =>
-            {
-                dgvPatients.Rows.Clear();
-                lblStatus.ForeColor = Color.FromArgb(30, 64, 175);
-                lblStatus.Text = "Đã xóa danh sách tạm trên cửa sổ Khám lẻ.";
-            };
-            this.Controls.Add(btnClear);
+            btnPrintBarcode.Click += BtnPrintBarcode_Click;
+            this.Controls.Add(btnPrintBarcode);
 
             btnClose = new Button
             {
                 Text = "Đóng",
-                Location = new Point(358, 10),
-                Size = new Size(78, 32),
+                Location = new Point(342, 10),
+                Size = new Size(94, 32),
                 Font = new Font("Times New Roman", 11.5f, FontStyle.Bold),
                 UseVisualStyleBackColor = true
             };
@@ -180,7 +164,7 @@ namespace QLKhamsuckhoe
             };
             chkInTemNgay = new CheckBox
             {
-                Text = "In tem ngay",
+                Text = "In tem khi khớp",
                 Location = new Point(284, 52),
                 AutoSize = true,
                 Font = new Font("Times New Roman", 11.5f, FontStyle.Bold)
@@ -213,10 +197,10 @@ namespace QLKhamsuckhoe
             // Hàng 4: Trạng thái
             lblStatus = new Label
             {
-                Text = "Bấm 'Bắt đầu' rồi đặt con trỏ vào ô nhập để quét mã.",
+                Text = "Sẵn sàng: Quét Mã khám bệnh vào ô trên.",
                 Location = new Point(10, 118),
                 Size = new Size(428, 38),
-                ForeColor = Color.FromArgb(30, 64, 175),
+                ForeColor = Color.FromArgb(22, 163, 74),
                 Font = new Font("Times New Roman", 11f, FontStyle.Bold)
             };
             this.Controls.Add(lblStatus);
@@ -247,8 +231,44 @@ namespace QLKhamsuckhoe
             dgvPatients.Columns["NamSinh"].FillWeight = 22;
             this.Controls.Add(dgvPatients);
 
+            // Chỉ bật nút In Barcode khi có chọn dòng bệnh nhân ở bảng dưới
+            dgvPatients.SelectionChanged += (s, e) => UpdatePrintButtonState();
+            dgvPatients.RowsRemoved += (s, e) => UpdatePrintButtonState();
+            dgvPatients.MouseDown += (s, e) =>
+            {
+                var hit = dgvPatients.HitTest(e.X, e.Y);
+                if (hit.Type == DataGridViewHitTestType.None || hit.Type == DataGridViewHitTestType.Background)
+                {
+                    dgvPatients.ClearSelection();
+                    UpdatePrintButtonState();
+                }
+            };
+            this.MouseDown += (s, e) =>
+            {
+                dgvPatients.ClearSelection();
+                UpdatePrintButtonState();
+            };
+            this.Deactivate += (s, e) =>
+            {
+                dgvPatients.ClearSelection();
+                UpdatePrintButtonState();
+            };
+
+            // Mở popup là bắt đầu quét được luôn, đóng thì tắt
+            this.Shown += (s, e) =>
+            {
+                dgvPatients.ClearSelection();
+                UpdatePrintButtonState();
+                isListening = true;
+                lblStatus.ForeColor = Color.FromArgb(22, 163, 74);
+                UpdateScanModeUI();
+                txtScanInput.Focus();
+                txtScanInput.SelectAll();
+            };
+
             this.FormClosing += (s, e) =>
             {
+                isListening = false;
                 if (cts != null) cts.Cancel();
             };
 
@@ -274,46 +294,53 @@ namespace QLKhamsuckhoe
                 txtScanInput.Focus();
         }
 
-        private void BtnStartStop_Click(object sender, EventArgs e)
+        private void UpdatePrintButtonState()
         {
-            if (!isListening)
+            if (btnPrintBarcode == null || dgvPatients == null) return;
+            bool hasSelection = dgvPatients.Rows.Count > 0 && dgvPatients.SelectedRows.Count > 0;
+            btnPrintBarcode.Enabled = hasSelection;
+            btnPrintBarcode.BackColor = hasSelection
+                ? Color.FromArgb(37, 99, 235)
+                : Color.FromArgb(148, 163, 184);
+        }
+
+        private void BtnPrintBarcode_Click(object sender, EventArgs e)
+        {
+            if (dgvPatients.Rows.Count == 0 || dgvPatients.SelectedRows.Count == 0)
             {
-                string sid = txtStartId.Text.Trim();
-                if (!Regex.IsMatch(sid, @"^\d{6}$"))
-                {
-                    MessageBox.Show(this, "ID bắt đầu phải gồm đúng 6 chữ số (ví dụ: 100001).",
-                        "ID không hợp lệ", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    txtStartId.Focus();
-                    txtStartId.SelectAll();
-                    return;
-                }
-                string todayIso = DateTime.Now.ToString("yyyy-MM-dd");
-                if (DatabaseHelper.ExistsBarcodeOnDate(sid, todayIso))
-                {
-                    string nextFree = DatabaseHelper.GetNextAvailableBarcodeOnDate(sid, todayIso);
-                    MessageBox.Show(this,
-                        string.Format("Mã barcode '{0}' đã tồn tại trong ngày hôm nay!\nHệ thống tự động tăng sang mã hợp lệ tiếp theo: {1}", sid, nextFree),
-                        "Trùng barcode", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    txtStartId.Text = nextFree;
-                }
-                isListening = true;
-                txtStartId.ReadOnly = true;
-                btnStartStop.Text = "Dừng";
-                btnStartStop.BackColor = Color.FromArgb(220, 38, 38);
-                lblStatus.ForeColor = Color.FromArgb(22, 163, 74);
-                UpdateScanModeUI();
-                txtScanInput.Focus();
-                txtScanInput.SelectAll();
+                UpdatePrintButtonState();
+                return;
             }
-            else
+
+            var row = dgvPatients.SelectedRows[0];
+            string codeToPrint = Convert.ToString(row.Cells["Barcode"].Value ?? "").Trim();
+            string fullName = Convert.ToString(row.Cells["Ten"].Value ?? "").Trim();
+            string dobFmt = Convert.ToString(row.Cells["NamSinh"].Value ?? "").Trim();
+
+            if (!Regex.IsMatch(codeToPrint, @"^\d{6}$"))
             {
-                isListening = false;
-                if (cts != null) cts.Cancel();
-                txtStartId.ReadOnly = false;
-                btnStartStop.Text = "Bắt đầu";
-                btnStartStop.BackColor = Color.FromArgb(22, 163, 74);
-                lblStatus.ForeColor = Color.FromArgb(30, 64, 175);
-                lblStatus.Text = "Đã dừng lắng nghe quét mã.";
+                MessageBox.Show(this, "Mã barcode của bệnh nhân phải gồm đúng 6 chữ số.",
+                    "Mã không hợp lệ", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            string unitName = codeToPrint.Length >= 3
+                ? DatabaseHelper.GetUnitNameByCode(codeToPrint.Substring(0, 3))
+                : "";
+
+            try
+            {
+                BarcodeHelper.PrintPatient4LabelsWindows(codeToPrint, unitName, fullName, dobFmt, selectedPrinter, 4);
+                lblStatus.ForeColor = Color.FromArgb(22, 163, 74);
+                lblStatus.Text = string.Format("Đã gửi lệnh in 4 tem barcode: {0} ({1})", codeToPrint, fullName);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Lỗi in tem: " + ex.Message, "Lỗi in", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            finally
+            {
+                txtScanInput.Focus();
             }
         }
 
@@ -322,12 +349,7 @@ namespace QLKhamsuckhoe
             if (e.KeyCode != Keys.Enter) return;
             e.SuppressKeyPress = true;
 
-            if (!isListening)
-            {
-                lblStatus.ForeColor = Color.DarkRed;
-                lblStatus.Text = "Vui lòng bấm 'Bắt đầu' trước khi quét!";
-                return;
-            }
+            if (!isListening) return;
             if (isProcessingScan) return;
 
             string raw = txtScanInput.Text.Trim();
@@ -338,6 +360,12 @@ namespace QLKhamsuckhoe
             {
                 MessageBox.Show(this, "ID bắt đầu phải gồm đúng 6 chữ số!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
+            }
+            string todayIsoChk = DateTime.Now.ToString("yyyy-MM-dd");
+            if (DatabaseHelper.ExistsBarcodeOnDate(startId, todayIsoChk))
+            {
+                startId = DatabaseHelper.GetNextAvailableBarcodeOnDate(startId, todayIsoChk);
+                txtStartId.Text = startId;
             }
 
             isProcessingScan = true;
@@ -630,6 +658,8 @@ namespace QLKhamsuckhoe
 
             int idx = dgvPatients.Rows.Add(barcodeId, fullName, dobFmt);
             dgvPatients.FirstDisplayedScrollingRowIndex = idx;
+            dgvPatients.ClearSelection();
+            UpdatePrintButtonState();
 
             try { onPatientAdded?.Invoke(); } catch { }
 
